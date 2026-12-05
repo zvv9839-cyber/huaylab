@@ -1,0 +1,22 @@
+name: Telegram alerts
+on:
+  push:
+    branches: [main]
+    paths: [data.json]
+  schedule:
+    - cron: '43 4 * * *'   # 11:43 Bangkok: daily picks
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: node tools/notify.js ${{ github.event_name == 'push' && 'push' || 'schedule' }}
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
