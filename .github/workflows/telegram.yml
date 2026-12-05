@@ -2,21 +2,30 @@ name: Telegram alerts
 on:
   push:
     branches: [main]
-    paths: [data.json]
+    paths: [data.json, seed.json, bot.js]
   schedule:
     - cron: '43 4 * * *'   # 11:43 Bangkok: daily picks
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency: telegram
 jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 2}
       - uses: actions/setup-node@v4
         with: {node-version: 20}
-      - run: node tools/notify.js ${{ github.event_name == 'push' && 'push' || 'schedule' }}
-        env:
-          TG_TOKEN: ${{ secrets.TG_TOKEN }}
-          TG_CHAT: ${{ secrets.TG_CHAT }}
+      - name: Build picks messages
+        run: node tools/msgs.js
+      - name: Commit messages file
+        run: |
+          if ! git diff --quiet -- tg-msgs.json || [ -n "$(git status --porcelain tg-msgs.json)" ]; then
+            git config user.name hongplus-bot; git config user.email bot@huaylab
+            git add tg-msgs.json && git commit -m "อัปเดตข้อความเลขแนะนำ Telegram" && git push
+            sleep 100
+          fi
+      - name: Send alerts
+        run: |
+          curl -fsS -X POST https://huaylab.pages.dev/api/hook/notify || true
+          if [ "${{ github.event_name }}" != "push" ]; then curl -fsS -X POST https://huaylab.pages.dev/api/hook/daily || true; fi

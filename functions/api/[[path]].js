@@ -46,9 +46,31 @@ function cleanConfig(c){const o={};c=c&&typeof c==='object'?c:{};
   o.results=(Array.isArray(c.results)?c.results:[]).filter(r=>r&&LIDS.includes(r.l)&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&/^\d{3,6}$/.test(r.main)&&/^\d{2}$/.test(r.bot2)).slice(-500).map(r=>({l:r.l,d:r.d,main:r.main,bot2:r.bot2}));
   return o}
 async function getCfg(env){const s=await env.HP.get('config');try{return cleanConfig(JSON.parse(s||'{}'))}catch(e){return cleanConfig({})}}
-async function tg(env,text){if(!env.TG_TOKEN||!env.TG_CHAT)return{ok:false,error:'telegram-not-set'};
-  const r=await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TG_CHAT,text:String(text).slice(0,4000),disable_web_page_preview:true})});
+async function tgCfg(env){let k={};try{k=JSON.parse(await env.HP.get('tg')||'{}')}catch(e){}return{token:env.TG_TOKEN||k.token||'',chat:env.TG_CHAT||k.chat||'',chatTitle:k.chatTitle||'',bot:k.bot||'',results:k.results!==false,daily:k.daily!==false,fromEnv:!!env.TG_TOKEN}}
+async function tgApi(token,method,body){const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})});return r.json().catch(()=>({ok:false,description:'bad-response'}))}
+async function tg(env,text){const c=await tgCfg(env);if(!c.token||!c.chat)return{ok:false,error:'telegram-not-set'};
+  const r=await fetch(`https://api.telegram.org/bot${c.token}/sendMessage`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:c.chat,text:String(text).slice(0,4000),disable_web_page_preview:true})});
   const d=await r.json().catch(()=>({}));return{ok:!!d.ok,error:d.ok?undefined:(d.description||'telegram-error')}}
+const TNAME={la:'หวยลาวพัฒนา',th:'หวยรัฐบาลไทย',hn:'ฮานอยปกติ',hns:'ฮานอยพิเศษ',hnv:'ฮานอย VIP',my:'มาเลย์ 4D'};
+const ANM=['ปลาเล็ก','หอย','ห่าน','นกยูง','สิงโต','เสือ','หมู','กระต่าย','ควาย','นาก','สุนัข','ม้า','ช้าง','แมวบ้าน','หนู','ผึ้ง','นกกระยาง','แมวป่า','ผีเสื้อ','ตะขาบ','นกนางแอ่น','นกพิราบ','ลิง','กบ','เหยี่ยว','นาค','เต่า','ไก่','ปลาไหล','ปลาใหญ่','กุ้ง','งู','แมงมุม','กวาง','แพะ','อีเห็น','ตัวนิ่ม','เม่น','ปู','นกอินทรี'];
+const thDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+async function asset(req,env,p){try{const u=new URL(p,req.url);const r=env.ASSETS?await env.ASSETS.fetch(new Request(u)):await fetch(u);return r.ok?await r.json():null}catch(e){return null}}
+async function hook(path,req,env){const t=await tgCfg(env);if(!t.token||!t.chat)return{ok:false,error:'telegram-not-set'};
+  const msgs=await asset(req,env,'/tg-msgs.json')||{};const site=new URL('/',req.url).origin+'/';const out=[];
+  if(path==='/hook/notify'){if(!t.results)return{ok:true,skipped:'results-off'};
+    const data=await asset(req,env,'/data.json')||{},cfg=await getCfg(env);const rows=[...(data.results||[]),...(cfg.results||[])].filter(r=>r&&TNAME[r.l]&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&/^\d{3,6}$/.test(r.main));
+    let sent=null;try{sent=JSON.parse(await env.HP.get('tgsent')||'null')}catch(e){}
+    const key=r=>r.l+'|'+r.d+'|'+r.main;
+    if(!sent){await env.HP.put('tgsent',JSON.stringify(rows.map(key).slice(-400)));return{ok:true,init:true}}
+    const set=new Set(sent),n0=set.size,recent=dayOf(Date.now()-3*864e5);
+    for(const r of rows.filter(r=>!set.has(key(r))&&r.d>=recent).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,6)){
+      const t2=r.main.slice(-2),a=ANM[((+t2)+39)%40];
+      const x=await tg(env,`🎉 ผล${TNAME[r.l]} งวด${thDate(r.d)}\n${r.l==='th'?'รางวัลที่ 1':'เลขรางวัล'}: ${r.main}\n3 ตัวบน ${r.main.slice(-3)} · 2 ตัวบน ${t2} · 2 ตัวล่าง ${r.bot2}\nนามสัตว์: ${a} (${((+t2)+39)%40+1})\n\nดูผลและเลขแนะนำงวดถัดไป: ${site}`);
+      out.push({r:key(r),ok:x.ok});if(x.ok){set.add(key(r));const m=msgs[r.l];if(m&&m.after===r.d)await tg(env,m.text)}}
+    if(set.size!==n0)await env.HP.put('tgsent',JSON.stringify([...set].slice(-400)));return{ok:true,sent:out}}
+  if(!t.daily)return{ok:true,skipped:'daily-off'};const today=dayOf(),flag='daily:'+today;if(await env.HP.get(flag))return{ok:true,already:true};
+  for(const l of Object.keys(TNAME)){const m=msgs[l];if(m&&m.draw===today){const x=await tg(env,m.text);out.push({l,ok:x.ok})}}
+  await env.HP.put(flag,'1',{expirationTtl:3*86400});return{ok:true,sent:out}}
 export async function onRequest({request:req,env:env0,params}){
   const env={...env0,ADMIN_PASS:env0.ADMIN_PASS||env0.HONG}; /* the owner saved the password secret under the name HONG */
   const path='/'+(params.path||[]).join('/'),m=req.method;
@@ -60,6 +82,7 @@ export async function onRequest({request:req,env:env0,params}){
     if(b.k==='hit'){await d.prepare('INSERT INTO hits VALUES(?,?,?,?,?,?,?,?)').bind(t,day,bkk(t).getUTCHours(),vid,VIEWS.includes(b.v)?b.v:'other',['th','lo','en'].includes(b.lang)?b.lang:'',b.dev==='m'?'m':'d',lid).run()}
     else if(b.k==='order'&&lid&&Array.isArray(b.items)){const st=d.prepare('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?)');const rows=b.items.slice(0,60).filter(x=>x&&/^\d{1,6}$/.test(x.num)).map(x=>st.bind(t,day,vid,lid,cut(x.type,20),x.num,Math.max(0,Math.min(1e9,Math.round(+x.amt||0))),b.paid?1:0));if(rows.length)await d.batch(rows)}
     return J({ok:true})}
+  if(path==='/hook/notify'||path==='/hook/daily')return J(await hook(path,req,env));
   if(!path.startsWith('/admin/'))return J({error:'not-found'},404);
   if(m!=='POST')return J({error:'method'},405);
   if((req.headers.get('content-type')||'').indexOf('application/json')<0)return J({error:'json-only'},415);
@@ -88,7 +111,17 @@ export async function onRequest({request:req,env:env0,params}){
     const a={user:d.user,totp:d.secret,created:new Date().toISOString()};await env.HP.put('auth',JSON.stringify(a));await env.HP.delete(r.key);
     await logLogin(env,req,a.user,1,'setup');return J({token:await makeToken(env,a),user:a.user})}
   if(!await okToken(env,req))return J({error:'unauthorized'},401);
-  if(path==='/admin/status'){const c=await getCfg(env);return J({ok:true,telegram:!!(env.TG_TOKEN&&env.TG_CHAT),config:c})}
+  if(path==='/admin/status'){const c=await getCfg(env),t=await tgCfg(env);return J({ok:true,telegram:!!(t.token&&t.chat),config:c})}
+  if(path==='/admin/tg/info'){const t=await tgCfg(env);return J({hasToken:!!t.token,bot:t.bot,chat:t.chat?String(t.chat):'',chatTitle:t.chatTitle,results:t.results,daily:t.daily,fromEnv:t.fromEnv})}
+  if(path==='/admin/tg/settoken'){const tok=String(body.token||'').trim();if(!/^\d{5,12}:[A-Za-z0-9_-]{30,50}$/.test(tok))return J({error:'bad-token'},400);const me=await tgApi(tok,'getMe');if(!me.ok)return J({error:'bad-token'},400);
+    await tgApi(tok,'deleteWebhook',{drop_pending_updates:false});const k={token:tok,bot:me.result.username||''};await env.HP.put('tg',JSON.stringify(k));return J({ok:true,bot:k.bot})}
+  if(path==='/admin/tg/chats'){const t=await tgCfg(env);if(!t.token)return J({error:'telegram-not-set'},400);const u=await tgApi(t.token,'getUpdates',{limit:100,allowed_updates:['message','my_chat_member','channel_post']});if(!u.ok)return J({error:u.description||'telegram-error'},400);
+    const m={};for(const x of u.result||[]){const c=(x.my_chat_member||x.message||x.channel_post||{}).chat;if(c&&c.type!=='private')m[c.id]={id:String(c.id),title:cut(c.title||c.username||c.id,80),type:c.type}}return J({chats:Object.values(m)})}
+  if(path==='/admin/tg/setchat'){let k={};try{k=JSON.parse(await env.HP.get('tg')||'{}')}catch(e){}if(!k.token)return J({error:'telegram-not-set'},400);const id=String(body.chat||'');if(!/^-?\d{5,20}$/.test(id))return J({error:'bad-chat'},400);
+    const r=await tgApi(k.token,'sendMessage',{chat_id:id,text:'✅ เชื่อมบอท HONG PLUS กับกลุ่มนี้แล้ว\nต่อจากนี้จะแจ้งผลหวยออก และเลขแนะนำประจำวันในกลุ่มนี้'});if(!r.ok)return J({error:r.description||'telegram-error'},400);
+    k.chat=id;k.chatTitle=cut(body.title||'',80);await env.HP.put('tg',JSON.stringify(k));return J({ok:true})}
+  if(path==='/admin/tg/options'){let k={};try{k=JSON.parse(await env.HP.get('tg')||'{}')}catch(e){}k.results=!!body.results;k.daily=!!body.daily;await env.HP.put('tg',JSON.stringify(k));return J({ok:true})}
+  if(path==='/admin/tg/remove'){await env.HP.delete('tg');return J({ok:true})}
   if(path==='/admin/config'){const c=cleanConfig(body.config);c.updatedAt=new Date().toISOString();await env.HP.put('config',JSON.stringify(c));return J({ok:true,config:c})}
   if(path==='/admin/telegram'){if(typeof body.text!=='string'||!body.text.trim())return J({error:'empty'},400);const r=await tg(env,body.text);try{const d=await db(env);if(d)await d.prepare('INSERT INTO tglog VALUES(?,?,?)').bind(Date.now(),r.ok?1:0,cut(body.text,300)).run()}catch(e){}return J(r)}
   if(path==='/admin/me'){const a=await getAuth(env);return J({user:a&&a.user,created:a&&a.created})}
