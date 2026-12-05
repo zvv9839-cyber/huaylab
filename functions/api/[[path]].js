@@ -4,8 +4,18 @@ const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'conte
 const enc=new TextEncoder();
 async function hmac(key,msg){const k=await crypto.subtle.importKey('raw',enc.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);const s=await crypto.subtle.sign('HMAC',k,enc.encode(msg));return [...new Uint8Array(s)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 function same(a,b){a=String(a);b=String(b);let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
-async function makeToken(env){const exp=Date.now()+12*3600e3;return exp+'.'+await hmac(env.ADMIN_PASS,'hp-admin.'+exp)}
-async function okToken(env,req){const a=req.headers.get('authorization')||'',t=a.replace(/^Bearer\s+/i,'');const [exp,sig]=t.split('.');if(!exp||!sig||!(+exp>Date.now()))return false;return same(sig,await hmac(env.ADMIN_PASS,'hp-admin.'+exp))}
+/* ---- TOTP (RFC 6238) ---- */
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function b32enc(b){let bits=0,v=0,o='';for(const x of b){v=(v<<8)|x;bits+=8;while(bits>=5){o+=B32[(v>>>(bits-5))&31];bits-=5}}if(bits>0)o+=B32[(v<<(5-bits))&31];return o}
+function b32dec(s){s=String(s).toUpperCase().replace(/[^A-Z2-7]/g,'');let bits=0,v=0;const o=[];for(const c of s){v=(v<<5)|B32.indexOf(c);bits+=5;if(bits>=8){o.push((v>>>(bits-8))&255);bits-=8}}return new Uint8Array(o)}
+async function hotp(secret,ctr){const k=await crypto.subtle.importKey('raw',b32dec(secret),{name:'HMAC',hash:'SHA-1'},false,['sign']);const m=new Uint8Array(8);let c=ctr;for(let i=7;i>=0;i--){m[i]=c&255;c=Math.floor(c/256)}const h=new Uint8Array(await crypto.subtle.sign('HMAC',k,m));const o=h[19]&15;const n=((h[o]&127)<<24|h[o+1]<<16|h[o+2]<<8|h[o+3])%1e6;return String(n).padStart(6,'0')}
+async function totpOk(secret,code){code=String(code||'').replace(/\D/g,'');if(code.length!==6)return false;const t=Math.floor(Date.now()/30000);for(const d of [-1,0,1])if(same(await hotp(secret,t+d),code))return true;return false}
+const cleanUser=u=>String(u||'').trim().toLowerCase();
+async function getAuth(env){try{return JSON.parse(await env.HP.get('auth')||'null')}catch(e){return null}}
+async function makeToken(env,a){const exp=Date.now()+8*3600e3;return exp+'.'+await hmac(env.ADMIN_PASS+'|'+a.totp,'hp-admin.'+a.user+'.'+exp)}
+async function okToken(env,req){const a=await getAuth(env);if(!a)return false;const t=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');const [exp,sig]=t.split('.');if(!exp||!sig||!(+exp>Date.now()))return false;return same(sig,await hmac(env.ADMIN_PASS+'|'+a.totp,'hp-admin.'+a.user+'.'+exp))}
+async function rlCheck(env,req){const ip=req.headers.get('cf-connecting-ip')||'x',key='rl:'+ip,n=+(await env.HP.get(key)||0);return{key,n}}
+async function rlFail(env,r){await env.HP.put(r.key,String(r.n+1),{expirationTtl:900})}
 const LIDS=['la','th','hn','hns','hnv','my'];
 const httpsUrl=u=>typeof u==='string'&&u.length<=400&&/^https:\/\/[^\s<>"']+$/.test(u);
 function cleanConfig(c){const o={};c=c&&typeof c==='object'?c:{};
@@ -35,10 +45,26 @@ export async function onRequest({request:req,env,params}){
   let body={};try{body=await req.json()}catch(e){return J({error:'bad-json'},400)}
   if(!env.ADMIN_PASS||String(env.ADMIN_PASS).length<8)return J({error:'admin-pass-not-set'},503);
   if(path==='/admin/login'){
-    const ip=req.headers.get('cf-connecting-ip')||'x',key='rl:'+ip,n=+(await env.HP.get(key)||0);
-    if(n>=8)return J({error:'too-many-tries'},429);
-    if(!same(body.pass||'',env.ADMIN_PASS)){await env.HP.put(key,String(n+1),{expirationTtl:900});return J({error:'wrong-password'},401)}
-    await env.HP.delete(key);return J({token:await makeToken(env)})}
+    const r=await rlCheck(env,req);if(r.n>=8)return J({error:'too-many-tries'},429);
+    const user=cleanUser(body.user),a=await getAuth(env);
+    if(!same(body.pass||'',env.ADMIN_PASS)||(a&&!same(user,a.user))){await rlFail(env,r);return J({error:'wrong-login'},401)}
+    if(!a){ /* first time: choose the username and bind 2FA */
+      if(!/^[a-z0-9._-]{3,32}$/.test(user))return J({error:'bad-user'},400);
+      const secret=b32enc(crypto.getRandomValues(new Uint8Array(20))),exp=Date.now()+15*60e3;
+      const setup=btoa(JSON.stringify({user,secret,exp}));const sig=await hmac(env.ADMIN_PASS,'hp-setup.'+setup);
+      return J({setup:true,user,secret,otpauth:`otpauth://totp/HONG%20PLUS:${encodeURIComponent(user)}?secret=${secret}&issuer=HONG%20PLUS&digits=6&period=30`,setupToken:setup+'.'+sig})}
+    if(!body.code)return J({need2fa:true});
+    if(!await totpOk(a.totp,body.code)){await rlFail(env,r);return J({error:'wrong-2fa'},401)}
+    await env.HP.delete(r.key);return J({token:await makeToken(env,a)})}
+  if(path==='/admin/setup2fa'){
+    const r=await rlCheck(env,req);if(r.n>=8)return J({error:'too-many-tries'},429);
+    if(await getAuth(env))return J({error:'already-set'},409);
+    const [setup,sig]=String(body.setupToken||'').split('.');if(!setup||!sig||!same(sig,await hmac(env.ADMIN_PASS,'hp-setup.'+setup)))return J({error:'unauthorized'},401);
+    let d;try{d=JSON.parse(atob(setup))}catch(e){return J({error:'unauthorized'},401)}
+    if(!(d.exp>Date.now()))return J({error:'setup-expired'},401);
+    if(!await totpOk(d.secret,body.code)){await rlFail(env,r);return J({error:'wrong-2fa'},401)}
+    const a={user:d.user,totp:d.secret,created:new Date().toISOString()};await env.HP.put('auth',JSON.stringify(a));await env.HP.delete(r.key);
+    return J({token:await makeToken(env,a)})}
   if(!await okToken(env,req))return J({error:'unauthorized'},401);
   if(path==='/admin/status'){const c=await getCfg(env);return J({ok:true,telegram:!!(env.TG_TOKEN&&env.TG_CHAT),config:c})}
   if(path==='/admin/config'){const c=cleanConfig(body.config);c.updatedAt=new Date().toISOString();await env.HP.put('config',JSON.stringify(c));return J({ok:true,config:c})}

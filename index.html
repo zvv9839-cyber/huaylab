@@ -153,6 +153,15 @@ header{background:linear-gradient(135deg,#d8193a 0%,#b00d26 60%,#8a0820 100%)}
 @media(min-width:901px){.top{flex-wrap:wrap;row-gap:8px}#nav{order:3;flex:1 1 100%;justify-content:center;flex-wrap:wrap;background:#00000022;border-radius:16px;padding:5px;gap:4px}#nav a{padding:9px 18px;border-radius:12px;font-size:15px;white-space:nowrap}#nav a.on{background:#fff;color:#b00d26;opacity:1;box-shadow:0 2px 8px #0003}.tools{margin-left:auto}.cartbtn{border-radius:14px}}
 .card,.dc,.svc,.lgroup{box-shadow:0 1px 2px #0000000d,0 8px 24px -12px #0000002e}
 .btn{border-radius:14px}
+
+body.adm header,body.adm #tabbar,body.adm footer,body.adm #chips,body.adm .sheet,body.adm #cart{display:none!important}
+body.adm{min-height:100vh;background-attachment:fixed;background:radial-gradient(100% 80% at 50% 0%,#e3263f22,transparent),var(--bg)}
+body.adm section[data-v=admin]{padding-top:6vh!important}
+.admlogin{gap:12px}.admlogin input[readonly]{opacity:.7}
+.qrbox{background:#fff;border-radius:14px;padding:10px;width:210px;height:210px;margin:0 auto}.qrbox svg{width:100%;height:100%}
+.secret{display:block;font:700 15px ui-monospace,monospace;letter-spacing:.05em;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px;word-break:break-all}
+.admbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.admbar b{display:flex;align-items:center;gap:8px;font:700 20px Prompt}.admbar .btn{padding:8px 14px}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header>
@@ -304,7 +313,7 @@ header{background:linear-gradient(135deg,#d8193a 0%,#b00d26 60%,#8a0820 100%)}
 </section>
 
 <section data-v="admin" class="band" style="padding-top:8px">
-  <div class="wrap" style="max-width:900px"><h2 style="margin-bottom:12px">หลังบ้าน HONG PLUS</h2><div id="admBox"></div></div>
+  <div class="wrap" style="max-width:900px"><div id="admBox"></div></div>
 </section>
 
 <section data-v="about" class="band" style="padding-top:8px">
@@ -343,7 +352,7 @@ header{background:linear-gradient(135deg,#d8193a 0%,#b00d26 60%,#8a0820 100%)}
     <h4 class="sh4">การเงิน</h4><div class="mgrid"><a href="#wallet/deposit"><b>ฝากเงิน</b></a><a href="#wallet/withdraw"><b>ถอนเงิน</b></a><a href="#wallet/transfer"><b>โอนเงิน</b></a><a href="#wallet/pay"><b>ชำระ</b></a><a href="#wallet/tx"><b>ประวัติธุรกรรม</b></a></div>
   <h4 class="sh4">หวย</h4><div class="mgrid"><a href="#home"><b>หน้าหลัก</b></a><a href="#buy"><b>ซื้อเลข</b></a><a href="#results"><b>ผลหวยย้อนหลัง</b></a><a href="#check"><b>ตรวจเลข</b></a><a href="#history"><b>ประวัติซื้อ</b></a><a href="#menu"><b>เลขแนะนำทุกหวย</b></a></div>
   <h4 class="sh4">วิเคราะห์</h4><div class="mgrid"><a href="#formulas"><b>สูตรหวย</b></a><a href="#track"><b>ผลงานบอท</b></a><a href="#demo"><b>บัญชีบอทเดโม</b></a><a href="#about"><b>วิธีคิด</b></a></div>
-  <h4 class="sh4">บัญชี</h4><div class="mgrid"><a href="#settings"><b>ตั้งค่า ภาษา โทนสี</b></a><a href="#promo"><b>โปรโมชั่น</b></a><a href="#admin"><b>หลังบ้าน</b></a></div>
+  <h4 class="sh4">บัญชี</h4><div class="mgrid"><a href="#settings"><b>ตั้งค่า ภาษา โทนสี</b></a><a href="#promo"><b>โปรโมชั่น</b></a></div>
 </div></div>
 <div class="modal" id="modal"></div>
 
@@ -952,10 +961,9 @@ function renderSettings(){
   $('#setList').innerHTML=`<div class="lgroup"><h4>บัญชี</h4>${row('user','แก้ไขชื่อที่แสดง','data-set="name"')}${row('share','แนะนำเพื่อน (แชร์ลิงก์เว็บ)','data-set="share"')}${row('coins','ประวัติธุรกรรม','data-set="tx"')}</div>
    <div class="lgroup"><h4>การแสดงผล</h4><div class="lrow static">${ic('globe')}<span>ภาษา</span><div class="seg mini">${[['th','ไทย'],['lo','ລາວ'],['en','English']].map(([k,t])=>`<button data-lang="${k}" class="${LANG===k?'on':''}">${t}</button>`).join('')}</div></div>
      <div class="lrow static">${ic('moon')}<span>โทนสี</span><div class="seg mini">${[['light','สว่าง'],['dark','มืด']].map(([k,t])=>`<button data-theme="${k}" class="${THEME===k?'on':''}">${t}</button>`).join('')}</div></div></div>
-   <div class="lgroup"><h4>แจ้งเตือน</h4>${CFG.tgJoin?`<a class="lrow" href="${esc(CFG.tgJoin)}" target="_blank" rel="noopener">${ic('send')}<span>เข้ากลุ่ม Telegram รับเลขเด็ดทุกวัน</span>${ic('next','chev')}</a>`:`<div class="lrow static">${ic('send')}<span>กลุ่ม Telegram ยังไม่เปิด (เจ้าของเว็บตั้งได้ที่หลังบ้าน)</span></div>`}</div>
+   <div class="lgroup"><h4>แจ้งเตือน</h4>${CFG.tgJoin?`<a class="lrow" href="${esc(CFG.tgJoin)}" target="_blank" rel="noopener">${ic('send')}<span>เข้ากลุ่ม Telegram รับเลขเด็ดทุกวัน</span>${ic('next','chev')}</a>`:`<div class="lrow static">${ic('bell')}<span>เปิดการแจ้งเตือนเร็วๆ นี้</span></div>`}</div>
    <div class="lgroup"><h4>ช่วยเหลือ</h4>${CFG.contact?`<a class="lrow" href="${esc(CFG.contact)}" target="_blank" rel="noopener">${ic('head')}<span>ติดต่อเจ้าหน้าที่</span>${ic('next','chev')}</a>`:''}
      ${row('book','คู่มือและวิธีคิดของบอท','data-href="#about"')}${row('shield','ข้อกำหนดและเงื่อนไข','data-set="terms"')}${row('info','เกี่ยวกับ HONG PLUS','data-set="about"')}${row('refresh','ตรวจสอบอัปเดต','data-set="reload"')}</div>
-   <div class="lgroup"><h4>สำหรับเจ้าของเว็บ</h4>${row('lock','หลังบ้าน (จัดการหน้าเว็บ)','data-href="#admin"')}</div>
    <button class="btn o big" data-set="reset" style="margin-top:6px">ล้างข้อมูลในเครื่องนี้</button><p class="small" style="text-align:center">HONG PLUS เวอร์ชัน 3.0</p>`}
 function setAction(k){
   if(k==='name'){const m=$('#modal');m.innerHTML=`<form class="mbox" id="nameF"><h2>แก้ไขชื่อที่แสดง</h2><input id="nameIn" maxlength="30" value="${esc(W.name)}" style="width:100%"><button class="btn big">บันทึก</button><button type="button" class="btn o big" data-mclose>ยกเลิก</button></form>`;m.classList.add('on');
@@ -972,17 +980,32 @@ function applyTheme(){document.documentElement.dataset.theme=THEME;const m=docum
 function setLang(l){if(!['th','lo','en'].includes(l))return;LANG=l;ls.set('lang',l);document.documentElement.lang=l;document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===l));render();setStatus();i18nAll()}
 /* ---------- back office ---------- */
 let ADM=null;try{ADM=sessionStorage.getItem('hpAdm')}catch(e){}
-let admTab='over',admCfg=null,admTg=false;
+let admTab='over',admCfg=null,admTg=false,admLoginState={};
 async function api(path,body){const r=await fetch('api/'+path,{method:'POST',headers:{'content-type':'application/json',...(ADM?{authorization:'Bearer '+ADM}:{})},body:JSON.stringify(body||{})});let d={};try{d=await r.json()}catch(e){}if(r.status===401&&path!=='admin/login'){ADM=null;try{sessionStorage.removeItem('hpAdm')}catch(e){}}return{ok:r.ok,status:r.status,d}}
-const ERRS={'wrong-password':'รหัสผ่านไม่ถูกต้อง','too-many-tries':'ลองผิดหลายครั้ง รอ 15 นาทีแล้วลองใหม่','admin-pass-not-set':'ยังไม่ได้ตั้งรหัสผ่านหลังบ้านใน Cloudflare','kv-missing':'ยังไม่ได้เชื่อมที่เก็บข้อมูล (KV) ใน Cloudflare','unauthorized':'หมดเวลาเข้าสู่ระบบ กรุณาเข้าใหม่','telegram-not-set':'ยังไม่ได้ตั้งค่าบอท Telegram'};
+const ERRS={'wrong-login':'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง','wrong-2fa':'รหัส 6 หลักไม่ถูกต้อง','bad-user':'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 3–32 ตัว','setup-expired':'หมดเวลาผูก 2FA กรุณาเริ่มใหม่','already-set':'ผูก 2FA ไปแล้ว','wrong-password':'รหัสผ่านไม่ถูกต้อง','too-many-tries':'ลองผิดหลายครั้ง รอ 15 นาทีแล้วลองใหม่','admin-pass-not-set':'ยังไม่ได้ตั้งรหัสผ่านหลังบ้านใน Cloudflare','kv-missing':'ยังไม่ได้เชื่อมที่เก็บข้อมูล (KV) ใน Cloudflare','unauthorized':'หมดเวลาเข้าสู่ระบบ กรุณาเข้าใหม่','telegram-not-set':'ยังไม่ได้ตั้งค่าบอท Telegram'};
 const errT=d=>ERRS[d&&d.error]||(d&&d.error)||'เชื่อมต่อไม่ได้';
 async function renderAdmin(){const box=$('#admBox');
-  if(!ADM){box.innerHTML=`<form class="card admlogin" id="admLoginF"><img class="av" src="${LOGO}" alt=""><h2>เข้าสู่ระบบหลังบ้าน</h2><p class="small">สำหรับเจ้าของเว็บเท่านั้น</p><input id="admPass" type="password" autocomplete="current-password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน"><button class="btn big">เข้าสู่ระบบ</button><p class="small" id="admMsg"></p></form>`;
-    $('#admLoginF').onsubmit=async e=>{e.preventDefault();$('#admMsg').textContent='กำลังตรวจสอบ…';let r;try{r=await api('admin/login',{pass:$('#admPass').value})}catch(x){$('#admMsg').textContent='หลังบ้านใช้ได้บนเว็บ huaylab.pages.dev เท่านั้น';return}
-      if(r.ok&&r.d.token){ADM=r.d.token;try{sessionStorage.setItem('hpAdm',ADM)}catch(x){}admCfg=null;renderAdmin()}else $('#admMsg').textContent=r.status===404?'หลังบ้านใช้ได้บนเว็บ huaylab.pages.dev เท่านั้น':errT(r.d)};return}
+  if(!ADM){const st=admLoginState;
+    box.innerHTML=`<form class="card admlogin" id="admLoginF" autocomplete="on"><img class="av" src="${LOGO}" alt=""><h2>${st.setup?'ผูกยืนยันตัวตน 2 ชั้น':'เข้าสู่ระบบหลังบ้าน'}</h2>
+     ${st.setup?`<p class="small">1. เปิดแอป Google Authenticator หรือ Microsoft Authenticator แล้วสแกน QR นี้<br>2. ใส่รหัส 6 หลักจากแอปเพื่อยืนยัน</p><div class="qrbox" id="qrBox"></div><p class="small">สแกนไม่ได้? ใส่รหัสนี้ในแอปเอง</p><code class="secret" data-noi18n>${esc(st.secret.replace(/(.{4})/g,'$1 ').trim())}</code><a class="btn o" href="${esc(st.otpauth)}">เปิดในแอป Authenticator</a>
+       <input id="admCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="รหัส 6 หลัก" aria-label="รหัส 6 หลัก"><button class="btn big">ยืนยันและเข้าสู่ระบบ</button><button type="button" class="btn o" data-admreset>ยกเลิก</button>`
+     :`<input id="admUser" autocomplete="username" placeholder="ชื่อผู้ใช้" aria-label="ชื่อผู้ใช้" value="${esc(st.user||'')}" ${st.need2fa?'readonly':''}><input id="admPass" type="password" autocomplete="current-password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน" ${st.need2fa?'hidden':''}>
+       ${st.need2fa?`<p class="small">ใส่รหัส 6 หลักจากแอป Authenticator</p><input id="admCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="รหัส 6 หลัก" aria-label="รหัส 6 หลัก">`:''}
+       <button class="btn big">${st.need2fa?'ยืนยัน':'เข้าสู่ระบบ'}</button>${st.need2fa?'<button type="button" class="btn o" data-admreset>ย้อนกลับ</button>':''}`}<p class="small" id="admMsg"></p></form>`;
+    if(st.setup){const q=$('#qrBox');try{const qr=qrcode(0,'M');qr.addData(st.otpauth);qr.make();q.innerHTML=qr.createSvgTag({cellSize:5,margin:2,scalable:true})}catch(x){q.hidden=true}}
+    const f=$('#admLoginF');(st.setup||st.need2fa?$('#admCode'):$('#admUser')).focus();
+    f.onsubmit=async ev=>{ev.preventDefault();const msg=$('#admMsg');msg.textContent='กำลังตรวจสอบ…';let r;
+      try{if(st.setup)r=await api('admin/setup2fa',{setupToken:st.setupToken,code:$('#admCode').value});
+        else{if(!st.need2fa){st.user=$('#admUser').value.trim();st.pass=$('#admPass').value}r=await api('admin/login',{user:st.user,pass:st.pass,code:st.need2fa?$('#admCode').value:undefined})}}
+      catch(x){msg.textContent='เชื่อมต่อไม่ได้';return}
+      if(r.ok&&r.d.token){ADM=r.d.token;try{sessionStorage.setItem('hpAdm',ADM)}catch(x){}admLoginState={};admCfg=null;renderAdmin();return}
+      if(r.ok&&r.d.setup){admLoginState={setup:true,secret:r.d.secret,otpauth:r.d.otpauth,setupToken:r.d.setupToken};renderAdmin();return}
+      if(r.ok&&r.d.need2fa){st.need2fa=true;renderAdmin();return}
+      if(r.d&&r.d.error==='wrong-login'){admLoginState={}}
+      msg.textContent=r.status===404?'ระบบหลังบ้านยังไม่พร้อม':errT(r.d);if(r.d&&r.d.error==='wrong-login')setTimeout(renderAdmin,1500)};return}
   if(!admCfg){box.innerHTML='<p class="mute">กำลังโหลด…</p>';const r=await api('admin/status').catch(()=>null);if(!r||!r.ok){if(!ADM)return renderAdmin();box.innerHTML=`<p class="neg">${errT(r&&r.d)}</p>`;return}admCfg=r.d.config;admTg=r.d.telegram}
   const T=[['over','ภาพรวม'],['ann','ประกาศ'],['links','ลิงก์'],['res','ผลหวย'],['tg','Telegram'],['sys','ระบบ']];
-  box.innerHTML=`<div class="seg admtabs">${T.map(([k,t])=>`<button data-adm="${k}" class="${admTab===k?'on':''}">${t}</button>`).join('')}</div><div class="card" id="admPane" style="margin-top:12px"></div>`;
+  box.innerHTML=`<div class="admbar"><b>${ic('lock')} หลังบ้าน HONG PLUS</b><span><a class="btn o" href="./" target="_blank" rel="noopener">ดูหน้าเว็บ</a> <button class="btn o" data-admout>ออกจากระบบ</button></span></div><div class="seg admtabs">${T.map(([k,t])=>`<button data-adm="${k}" class="${admTab===k?'on':''}">${t}</button>`).join('')}</div><div class="card" id="admPane" style="margin-top:12px"></div>`;
   const P=$('#admPane'),C=admCfg;
   if(admTab==='over'){P.innerHTML=`<h3>ภาพรวมข้อมูล</h3><div class="scroll"><table class="stack"><thead><tr><th>หวย</th><th class="r">งวด</th><th>ผลล่าสุด</th><th>งวดถัดไป</th></tr></thead><tbody>${LOTTOS.map(l=>{const r=rowsOf(l.id),x=r.at(-1);return `<tr><td>${FLAG[l.id]} ${esc(l.name)}</td><td class="r">${r.length}</td><td>${x?dmy(x.d)+' <b>'+esc(x.main)+'</b>':'-'}</td><td>${dmy(iso(nextDraw(l)))} ${esc(l.time)}</td></tr>`}).join('')}</tbody></table></div>
     <p class="small">อัปเดตผลอัตโนมัติวันละ 4 รอบ (16:47, 20:47, 21:47, 23:47 น.) · Telegram: ${admTg?'<b class="pos">เชื่อมแล้ว</b>':'<b class="neg">ยังไม่เชื่อม</b>'} · บันทึกหลังบ้านล่าสุด ${C.updatedAt?esc(new Date(C.updatedAt).toLocaleString(LOC())):'-'}</p>`}
@@ -998,7 +1021,7 @@ async function renderAdmin(){const box=$('#admBox');
     <label class="small blk">หวย<select id="tgL">${LOTTOS.map(l=>`<option value="${l.id}" ${l.id===cur.id?'selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
     <div class="row"><button class="btn" data-tgsend="picks">ส่งเลขแนะนำงวดถัดไป</button><button class="btn o" data-tgsend="result">ส่งผลล่าสุด</button></div>
     <label class="small blk" style="margin-top:12px">หรือพิมพ์ข้อความเอง<textarea id="tgText" rows="5" maxlength="3500" style="width:100%"></textarea></label><button class="btn o" data-tgsend="custom">ส่งข้อความนี้</button><p class="small" id="tgMsg"></p>`}
-  if(admTab==='sys'){P.innerHTML=`<h3>ตั้งค่าระบบ</h3><ol class="small" style="padding-left:18px;line-height:1.8"><li>Cloudflare → Workers &amp; Pages → huaylab → Settings → Variables and Secrets</li><li><b>ADMIN_PASS</b> = รหัสผ่านหลังบ้าน (อย่างน้อย 8 ตัว)</li><li><b>TG_TOKEN</b> = โทเคนบอทจาก @BotFather · <b>TG_CHAT</b> = ID กลุ่ม (เช่น -100xxxxxxxxxx)</li><li>Bindings → KV namespace ชื่อ <b>HP</b></li><li>แจ้งเตือนอัตโนมัติ: ใส่ TG_TOKEN และ TG_CHAT เป็น Secrets ใน GitHub repo huaylab ด้วย</li></ol><button class="btn o" data-admout>ออกจากระบบ</button>`}}
+  if(admTab==='sys'){P.innerHTML=`<h3>ตั้งค่าระบบ</h3><ol class="small" style="padding-left:18px;line-height:1.8"><li>Cloudflare → Workers &amp; Pages → huaylab → Settings → Variables and Secrets</li><li><b>ADMIN_PASS</b> = รหัสผ่านหลังบ้าน (อย่างน้อย 8 ตัว)</li><li><b>TG_TOKEN</b> = โทเคนบอทจาก @BotFather · <b>TG_CHAT</b> = ID กลุ่ม (เช่น -100xxxxxxxxxx)</li><li>Bindings → KV namespace ชื่อ <b>HP</b></li><li>ถ้าโทรศัพท์หาย: Cloudflare → Workers KV → hongplus → ลบคีย์ <b>auth</b> แล้วเข้าหลังบ้านใหม่เพื่อผูก 2FA อีกครั้ง</li><li>แจ้งเตือนอัตโนมัติ: ใส่ TG_TOKEN และ TG_CHAT เป็น Secrets ใน GitHub repo huaylab ด้วย</li></ol><button class="btn o" data-admout>ออกจากระบบ</button>`}}
 async function admSave(kind){const C={...admCfg};
   if(kind==='ann'){C.announce=$('#aAnn').value.trim();C.announceOn=$('#aAnnOn').checked}
   if(kind==='links'){const L={};let bad=0;document.querySelectorAll('[data-alink]').forEach(i=>{const u=i.value.trim();if(!u)return;if(/^https:\/\/[^\s<>"']+$/.test(u))L[i.dataset.alink]=u;else bad++});
@@ -1046,7 +1069,8 @@ document.addEventListener('click',e=>{
   const ad=t.closest('[data-adm]');if(ad){admTab=ad.dataset.adm;renderAdmin();return}
   const as=t.closest('[data-admsave]');if(as){admSave(as.dataset.admsave);return}
   const adl=t.closest('[data-admdel]');if(adl){const [l,d]=adl.dataset.admdel.split('|');admCfg.results=(admCfg.results||[]).filter(x=>!(x.l===l&&x.d===d));admSave('none');return}
-  if(t.closest('[data-admout]')){ADM=null;admCfg=null;try{sessionStorage.removeItem('hpAdm')}catch(x){}renderAdmin();return}
+  if(t.closest('[data-admreset]')){admLoginState={};renderAdmin();return}
+  if(t.closest('[data-admout]')){ADM=null;admLoginState={};admCfg=null;try{sessionStorage.removeItem('hpAdm')}catch(x){}renderAdmin();return}
   const tg=t.closest('[data-tgsend]');if(tg){tgSend(tg.dataset.tgsend);return}
   const kp=t.closest('[data-kp]');if(kp){const i=$('#bNum'),k=kp.dataset.kp;if(k==='⌫')i.value=i.value.slice(0,-1);else i.value=(i.value+k).slice(0,i.maxLength>0?i.maxLength:6);return}
   if(t.closest('#bRand')){const la=cur.id==='la',n=la?2+Math.floor(Math.random()*5):(Math.random()<.5?2:3);$('#bNum').value=Array.from({length:n},()=>Math.floor(Math.random()*10)).join('');return}
@@ -1061,7 +1085,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-sheet]'))$('#sh
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('.mgrid a'))$('#sheet').classList.remove('on')});
 
 const routes=['home','buy','history','admin','menu','formulas','track','results','demo','about','wallet','check','settings','promo'];
-const view=()=>{const h=location.hash.slice(1).split('/')[0];return routes.includes(h)?h:'home'};
+const ADMIN_MODE=!!window.ADMIN_MODE;if(ADMIN_MODE)document.body.classList.add('adm');
+const view=()=>{if(ADMIN_MODE)return 'admin';const h=location.hash.slice(1).split('/')[0];return routes.includes(h)&&h!=='admin'?h:'home'};
 function show(){const v=view();document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('#nav a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.n===v));$('#sheet').classList.remove('on');render(v)}
 function render(v){v=v||view();chips();$('#chips').style.display=['menu','history','admin','about','wallet','settings','promo'].includes(v)?'none':'';
   if(v==='admin')renderAdmin();if(v==='home')renderHome();if(v==='buy')renderBuy();if(v==='history')renderHistory();if(v==='menu')renderMenu();if(v==='formulas')renderFormulas();if(v==='track')renderTrack();if(v==='results')renderResults();if(v==='demo')renderDemo();if(v==='wallet')renderWallet();if(v==='check')renderCheck();if(v==='settings')renderSettings();if(v==='promo')$('#promoTxt').textContent=CFG.announce||'ยังไม่มีโปรโมชั่นในตอนนี้';
