@@ -33,7 +33,8 @@ async function getCfg(env){const s=await env.HP.get('config');try{return cleanCo
 async function tg(env,text){if(!env.TG_TOKEN||!env.TG_CHAT)return{ok:false,error:'telegram-not-set'};
   const r=await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TG_CHAT,text:String(text).slice(0,4000),disable_web_page_preview:true})});
   const d=await r.json().catch(()=>({}));return{ok:!!d.ok,error:d.ok?undefined:(d.description||'telegram-error')}}
-export async function onRequest({request:req,env,params}){
+export async function onRequest({request:req,env:env0,params}){
+  const env={...env0,ADMIN_PASS:env0.ADMIN_PASS||env0.HONG}; /* the owner saved the password secret under the name HONG */
   const path='/'+(params.path||[]).join('/'),m=req.method;
   if(m==='OPTIONS')return new Response(null,{status:204});
   if(!env.HP)return J({error:'kv-missing'},503);
