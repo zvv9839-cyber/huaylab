@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
  <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3183a"/><stop offset=".5" stop-color="#8a0820"/><stop offset="1" stop-color="#22030a"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3a67"/><stop offset=".5" stop-color="#121a36"/><stop offset="1" stop-color="#05070f"/></linearGradient>
   <linearGradient id="au" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".5" stop-color="#ffcb45"/><stop offset="1" stop-color="#e08c00"/></linearGradient>
   <linearGradient id="au2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#c97800"/></linearGradient>
-  <radialGradient id="glow" cx=".7" cy=".25" r=".65"><stop offset="0" stop-color="#ff6b80" stop-opacity=".5"/><stop offset="1" stop-color="#ff6b80" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glow" cx=".7" cy=".25" r=".65"><stop offset="0" stop-color="#5b7cff" stop-opacity=".5"/><stop offset="1" stop-color="#5b7cff" stop-opacity="0"/></radialGradient>
  </defs>
  <rect width="512" height="512" rx="114" fill="url(#bg)"/>
  <rect width="512" height="512" rx="114" fill="url(#glow)"/>
