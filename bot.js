@@ -79,8 +79,8 @@ function why3(x,W){return `หลักร้อย ${x.n[0]} ออก ${x.c[0]
 function shares(list){const tot=list.reduce((s,x)=>s+x.s,0)||1;let left=100;return list.map((x,i)=>{const v=i===list.length-1?left:Math.round(x.s/tot*100);left-=v;return v})}
 const stars=(s,mx)=>{const k=Math.max(1,Math.min(5,Math.round(s/mx*5)));return '★'.repeat(k)+'☆'.repeat(5-k)};
 const fmtRate=s=>`${s.rate.toFixed(1)}% (${s.all.h}/${s.all.n})`;
-function message(name,rows,nextDate,link,nextIso,lid){
-  const A=analyzeAll(rows);let DP=null;try{DP=deep(rows,nextIso,lid)}catch(e){}
+function message(name,rows,nextDate,link,nextIso,lid,pre){
+  const A=(pre&&pre.A)||analyzeAll(rows);let DP=pre&&pre.D!==undefined?pre.D:null;if(!pre||pre.D===undefined){try{DP=deep(rows,nextIso,lid)}catch(e){}}
   const dl=DP?[``,`🧮 ชุดเลขครบทุกแบบ สำหรับงวด ${nextDate} (วิเคราะห์ทีละหลัก ${DP.n} งวด)`,...[6,5,4,3].filter(k=>k<=DP.L).map(k=>`• ${k} ตัว: ${DP.next['e'+k].map(x=>`${x.s} ${anName(x.s)}`).join(' · ')}`),`• 2 ตัวบน: ${DP.next.e2.map(x=>`${x.s} ${anName(x.s)}`).join(' · ')}`,`• 2 ตัวล่าง: ${DP.next.b2.map(x=>`${x.s} ${anName(x.s)}`).join(' · ')}`,`• นามสัตว์: ${DP.next.an.map(x=>`${x.name} (${x.k}) เลข ${x.nums.join(' ')}`).join(' · ')}`,`• วิ่งบน: ${DP.next.ru.map(x=>x.d).join(' · ')} · วิ่งล่าง: ${DP.next.rl.map(x=>x.d).join(' · ')}`,`   ปัจจัยที่ใช้งวดนี้: ${DP.used.join(' + ')} (ทดสอบทุกการผสม 127 แบบย้อนหลัง)`,`   ย้อนหลัง ${DP.log.length} งวด: ทายถูกรายหลัก ${DP.st('pos').p.toFixed(1)}% (สุ่ม 10%) · 2 ตัวบน ${DP.st('e2').p.toFixed(1)}% (สุ่ม 3%)`]:[];if(!A)return `🎯 ${name}\nยังมีผลจริงไม่พอให้บอทวิเคราะห์ (${rows.length} งวด)`;
   const N=A.next,sh=shares(N.b),mx=N.b[0].s,last=A.log.at(-1),ck=v=>v?'✅':'❌';
   const best=s=>s.stats.filter(x=>x.id!=='random'&&x.all.n>=20).sort((a,b)=>b.lift-a.lift)[0];
@@ -130,7 +130,7 @@ function seqModel(seq,keys){
   const P=[],W=[];for(let t=MINH;t<C;t++){const j=pick(t);W[t]=M[j];P[t]=comb(F[t],M[j])}
   return{L,P,W,F,n,tr,pre}}
 /* best k-digit endings from per-position probabilities (beam search) */
-function bestEnd(a,L,k,K){let beam=[{s:'',p:1}];for(let p=L-k;p<L;p++){const nb=[];beam.forEach(b=>{for(let d=0;d<10;d++)nb.push({s:b.s+d,p:b.p*a[p*10+d]})});nb.sort((x,y)=>y.p-x.p||x.s.localeCompare(y.s));beam=nb.slice(0,Math.max(K,30))}return beam.slice(0,K)}
+function bestEnd(a,L,k,K){let beam=[{s:'',p:1}];for(let p=L-k;p<L;p++){const nb=[];beam.forEach(b=>{for(let d=0;d<10;d++)nb.push({s:b.s+d,p:b.p*a[p*10+d]})});nb.sort((x,y)=>y.p-x.p||x.s.localeCompare(y.s));beam=nb.slice(0,Math.max(K,12))}return beam.slice(0,K)}
 function runDigit(a,L,from){const r=[];for(let d=0;d<10;d++){let q=1;for(let p=from;p<L;p++)q*=1-a[p*10+d];r.push({d:String(d),p:1-q})}return r.sort((x,y)=>y.p-x.p)}
 const ANM=['ปลาเล็ก','หอย','ห่าน','นกยูง','สิงโต','เสือ','หมู','กระต่าย','ควาย','นาก','สุนัข','ม้า','ช้าง','แมวบ้าน','หนู','ผึ้ง','นกกระยาง','แมวป่า','ผีเสื้อ','ตะขาบ','นกนางแอ่น','นกพิราบ','ลิง','กบ','เหยี่ยว','นาค','เต่า','ไก่','ปลาไหล','ปลาใหญ่','กุ้ง','งู','แมงมุม','กวาง','แพะ','อีเห็น','ตัวนิ่ม','เม่น','ปู','นกอินทรี'];
 const anK=n2=>(+String(n2).slice(-2)+39)%40+1,anName=n2=>ANM[anK(n2)-1];

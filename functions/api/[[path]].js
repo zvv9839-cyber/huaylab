@@ -18,6 +18,8 @@ async function okToken(env,req){const a=await getAuth(env);if(!a)return false;co
 async function rlCheck(env,req){const ip=req.headers.get('cf-connecting-ip')||'x',key='rl:'+ip,n=+(await env.HP.get(key)||0);return{key,n}}
 async function rlFail(env,r){await env.HP.put(r.key,String(r.n+1),{expirationTtl:900})}
 const LIDS=['la','th','hn','hns','hnv','my'];
+/* best-effort per-isolate rate limit for public endpoints (no storage cost) */
+const RL=new Map();function limited(req,bucket,max,winMs){const ip=req.headers.get('cf-connecting-ip')||'x',k=bucket+'|'+ip,now=Date.now();let e=RL.get(k);if(!e||now>e.r){e={n:0,r:now+winMs};RL.set(k,e)}e.n++;if(RL.size>5000)for(const [kk,v] of RL)if(now>v.r)RL.delete(kk);return e.n>max}
 /* ---- D1 analytics ---- */
 let dbReady=false;
 async function db(env){if(!env.DB)return null;if(!dbReady){await env.DB.batch([
@@ -77,13 +79,14 @@ export async function onRequest({request:req,env:env0,params}){
   if(m==='OPTIONS')return new Response(null,{status:204});
   if(!env.HP)return J({error:'kv-missing'},503);
   if(path==='/config'&&m==='GET'){const c=await getCfg(env);return J(c,200,{'cache-control':'public, max-age=30'})}
-  if(path==='/track'&&m==='POST'){const d=await db(env).catch(()=>null);if(!d)return J({ok:false});let b={};try{b=JSON.parse((await req.text()).slice(0,4000))}catch(e){return J({ok:false},400)}
+  if(path==='/track'){if(m!=='POST')return J({error:'method'},405);if(limited(req,'t',90,60e3))return J({ok:false},429);const d=await db(env).catch(()=>null);if(!d)return J({ok:false});let b={};try{b=JSON.parse((await req.text()).slice(0,4000))}catch(e){return J({ok:false},400)}
     const vid=/^[a-z0-9]{8,24}$/.test(b.vid)?b.vid:'',t=Date.now(),day=dayOf(t),lid=LIDS.includes(b.l)?b.l:'';if(!vid)return J({ok:false},400);
     if(b.k==='hit'){await d.prepare('INSERT INTO hits VALUES(?,?,?,?,?,?,?,?)').bind(t,day,bkk(t).getUTCHours(),vid,VIEWS.includes(b.v)?b.v:'other',['th','lo','en'].includes(b.lang)?b.lang:'',b.dev==='m'?'m':'d',lid).run()}
     else if(b.k==='order'&&lid&&Array.isArray(b.items)){const st=d.prepare('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?)');const rows=b.items.slice(0,60).filter(x=>x&&/^\d{1,6}$/.test(x.num)).map(x=>st.bind(t,day,vid,lid,cut(x.type,20),x.num,Math.max(0,Math.min(1e9,Math.round(+x.amt||0))),b.paid?1:0));if(rows.length)await d.batch(rows)}
     return J({ok:true})}
-  if(path==='/hook/notify'||path==='/hook/daily')return J(await hook(path,req,env));
+  if(path==='/hook/notify'||path==='/hook/daily'){if(m!=='POST')return J({error:'method'},405);if(limited(req,'h',6,60e3))return J({ok:false},429);return J(await hook(path,req,env))}
   if(!path.startsWith('/admin/'))return J({error:'not-found'},404);
+  if(limited(req,'a',120,60e3))return J({error:'too-many-requests'},429);
   if(m!=='POST')return J({error:'method'},405);
   if((req.headers.get('content-type')||'').indexOf('application/json')<0)return J({error:'json-only'},415);
   const len=+(req.headers.get('content-length')||0);if(len>200000)return J({error:'too-large'},413);
