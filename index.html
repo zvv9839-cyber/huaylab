@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หวยแล็บ วิเคราะห์หวย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ห้องผลหวยมืออาชีพ ชัด ตรง ไม่โม้ ตัวเลขต้องพิสูจน์ได้
+   IDEA: กระดานประกาศผลรางวัลและใบตรวจผล ลูกบอลเลขสีแดงทอง
+   PICTURE: กระดานผลล่าสุดกับลูกบอลใหญ่ และตาราง 00-99 แบบความร้อน
+   COLOUR and TYPE: แดงมงคล #c8102e นำ ทอง #f5b700 เน้น พื้นขาว/ไวน์เข้มกลางคืน Prompt + Sarabun
+   LAYOUT: แถบเลือกหวย แท็บ 5 หน้า กระดานเต็มกว้าง การ์ดตัวเลข ตาราง */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#150a0c);--card:light-dark(#fff,#21110f);--ink:light-dark(#1c1012,#f6ece6);--mute:light-dark(#6d5a5c,#bba7a2);--line:light-dark(#eadfd8,#3a2422);--red:#c8102e;--red2:light-dark(#9e0b22,#e2344d);--gold:#f5b700;--goldink:light-dark(#8a6400,#ffd257);--ok:light-dark(#0f7a3d,#3fd47f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.pr{font-family:Prompt,Sarabun,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,40px);font-weight:800}h2{font-size:clamp(22px,3vw,30px);font-weight:700}h3{font-size:18px;font-weight:700}
+.band{padding:clamp(20px,3.4vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--red);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 2px 0 #0002}
+.top{display:flex;align-items:center;gap:16px;padding:10px max(4vw,16px);max-width:1320px;margin:0 auto;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:800 22px Prompt;color:#fff;text-decoration:none}
+.logo b{width:36px;height:36px;border-radius:50%;background:var(--gold);color:#5a0010;display:grid;place-items:center;font-size:16px;box-shadow:inset 0 -4px 0 #0002}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1}nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px;font:600 15px Prompt;opacity:.85}
+nav a.on{background:#fff2;opacity:1;box-shadow:inset 0 -3px 0 var(--gold)}
+.cartbtn{background:var(--gold);color:#3b0009;border:0;border-radius:12px;padding:10px 16px;font:700 15px Prompt;min-height:44px;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px max(4vw,16px);max-width:1320px;margin:0 auto}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 15px Sarabun;cursor:pointer;min-height:44px}
+.chip.on{border-color:var(--red);background:var(--red);color:#fff}.chip small{opacity:.75;margin-left:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,26px)}
+.grid{display:grid;gap:18px}.g2{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.board{background:radial-gradient(120% 90% at 80% 0%,#e0263f 0%,#a80c24 55%,#6c0516 100%);color:#fff;border-radius:22px;padding:clamp(18px,3vw,34px);position:relative;overflow:hidden}
+.board::after{content:"";position:absolute;right:-60px;bottom:-60px;width:240px;height:240px;border-radius:50%;border:28px solid #ffffff10}
+.board .lbl{font-size:14px;opacity:.85}
+.balls{display:flex;gap:clamp(6px,1.2vw,12px);flex-wrap:wrap;margin:10px 0 6px}
+.ball{width:clamp(44px,7vw,72px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 clamp(22px,3.6vw,38px) Prompt;color:#4a0010;background:radial-gradient(circle at 34% 28%,#fff6cf 0 12%,#ffd23f 38%,#e59a00 100%);box-shadow:0 6px 14px #0004,inset 0 -5px 0 #0002}
+.ball.w{color:var(--red2);background:radial-gradient(circle at 34% 28%,#fff 0 18%,#f3ece8 60%,#d7cbc5 100%)}
+.ball.s{width:42px;font-size:20px}
+.subs{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px}.subs div{font:700 26px Prompt}.subs span{display:block;font:400 13px Sarabun;opacity:.85}
+.kpi .v{font:800 clamp(26px,3.4vw,36px) Prompt}.kpi .k{color:var(--mute);font-size:14px}.kpi .d{font-size:14px}
+.pos{color:var(--ok)}.neg{color:var(--red2)}.mute{color:var(--mute)}.small{font-size:13px;color:var(--mute)}
+.pick{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}.pick:last-child{border:0}
+.pick .n{font:800 28px Prompt;color:var(--red2);width:64px;text-align:center}.bar{flex:1;height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red))}
+.add{border:1.5px solid var(--red);color:var(--red2);background:transparent;border-radius:10px;padding:6px 12px;font:600 14px Sarabun;cursor:pointer;min-height:40px;white-space:nowrap}
+.add:hover{background:var(--red);color:#fff}
+.btn{background:var(--red);color:#fff;border:0;border-radius:12px;padding:11px 18px;font:700 15px Prompt;cursor:pointer;min-height:44px}.btn.g{background:var(--gold);color:#3b0009}.btn.o{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{font:600 13px Sarabun;color:var(--mute)}td.r,th.r{text-align:right}.num{font:700 17px Prompt;letter-spacing:.04em;white-space:nowrap}
+.hit{display:inline-block;background:var(--ok);color:#fff;border-radius:6px;padding:0 7px;font-size:13px;font-weight:700}
+.heat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.heat div{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font:700 clamp(11px,1.6vw,15px) Prompt;position:relative}
+.heat div span{position:absolute;bottom:2px;font:400 10px Sarabun;opacity:.8}
+input,select,textarea{font:16px Sarabun;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{width:100%;min-height:130px;font-family:ui-monospace,monospace;font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}.note{border-left:4px solid var(--gold);background:light-dark(#fff8e1,#2a1d08);padding:12px 16px;border-radius:0 12px 12px 0;font-size:15px}
+.badge{display:inline-block;font:600 12px Sarabun;padding:2px 9px;border-radius:999px;background:#fff3;color:#fff}.badge.y{background:var(--gold);color:#3b0009}
+section[data-v]{display:none}section[data-v].on{display:block}
+.drawer{position:fixed;inset:0;background:#0007;z-index:40;display:none}.drawer.on{display:block}
+.panel{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:var(--card);padding:22px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) 96px 40px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.x{border:0;background:transparent;color:var(--mute);font-size:22px;cursor:pointer;min-height:40px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.ball{animation:pop .5s backwards}.ball:nth-child(2){animation-delay:.06s}.ball:nth-child(3){animation-delay:.12s}.ball:nth-child(4){animation-delay:.18s}.ball:nth-child(5){animation-delay:.24s}.ball:nth-child(6){animation-delay:.3s}@keyframes pop{from{transform:scale(.4) rotate(-90deg);opacity:0}}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.subs{gap:14px}}
+.status{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;padding:4px 16px 8px;color:#ffe9ec}.dot{width:9px;height:9px;border-radius:50%;background:#ffd257;flex:none}.status.on .dot{background:#4ff08f;box-shadow:0 0 0 3px #4ff08f40}
+.wallet .btn.o{min-width:92px}.miss{color:var(--mute);font-size:13px}.note a{color:var(--red2);font-weight:600}.stars{color:var(--goldink);letter-spacing:1px;font-size:15px}.why{font-size:13px;color:var(--mute);line-height:1.4;margin-top:2px;font-weight:400;letter-spacing:0}.tgpre{white-space:pre-wrap;font:14px/1.6 Sarabun,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:420px;overflow:auto}.seg{gap:0;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}.seg button{border:0;background:var(--card);color:var(--ink);padding:10px 16px;font:600 15px Sarabun;min-height:44px;cursor:pointer}.seg button.on{background:var(--red);color:#fff}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--mute);white-space:nowrap}.tag.on{background:var(--gold);color:#3b0009;font-weight:700}.mrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}.mrow>.small{width:62px;flex:none}.nums{display:flex;flex-wrap:wrap;gap:6px}.nums b{font:700 18px Prompt;color:var(--red2);background:light-dark(#fff3e0,#2a1d08);border-radius:8px;padding:2px 9px}.botrow{background:light-dark(#fff8e1,#2a1d08)}#fTable td{vertical-align:top}.an{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--ink);background:light-dark(#fff3e0,#2a1d08);border-radius:999px;padding:1px 9px;white-space:nowrap;font-weight:400}.anbig{font:700 20px Prompt}.anbig span{display:block;font:400 13px Sarabun;opacity:.85}.luck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:420px){.luck{grid-template-columns:repeat(2,minmax(0,1fr))}}.lk{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 6px;font:600 14px Sarabun;cursor:pointer;min-height:92px;text-align:center;line-height:1.25}.lk span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--red);box-shadow:inset 0 -4px 0 #0003}.lk.on,.lk:hover{border-color:var(--red)}.cands{display:flex;flex-wrap:wrap;gap:8px}.cand{display:flex;flex-direction:column;align-items:center;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:6px 12px;cursor:pointer;min-height:44px}.cand b{font:800 22px Prompt;color:var(--red2)}.cand small{font-size:12px;color:var(--mute)}.cand.picked{border-color:var(--ok);background:light-dark(#eaf7ef,#0f2a1a)}.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.acell{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 4px;cursor:pointer}.acell span{font-size:28px}.acell b{font:700 15px Prompt;color:var(--red2)}.acell small{font-size:13px}.acell em{font-style:normal;font-size:11px;color:var(--mute)}.acell:hover{border-color:var(--red)}.sticks{display:flex;gap:30px;justify-content:center;padding:10px 0}.stick{display:flex;flex-direction:column;align-items:center;gap:8px}.stick i{width:8px;height:90px;border-radius:4px;background:linear-gradient(#f5b700 0 12%,#c8102e 12% 100%);box-shadow:0 -10px 14px #f5b70088}.stick b{font:800 34px Prompt;color:var(--red2)}.spin{font:800 64px Prompt;color:var(--red2);text-align:center;padding:10px}.cdbox{display:flex;gap:8px;margin:6px 0 14px;position:relative;z-index:1}.cdbox div{background:#fff;color:var(--red);border-radius:12px;padding:6px 10px;text-align:center;min-width:62px}.cdbox b{display:block;font:800 30px Prompt}.cdbox small{font-size:12px;color:#7a1020}.lastres{display:flex;gap:12px;align-items:center;background:#ffffff18;border-radius:16px;padding:10px 14px;position:relative;z-index:1}.lastres .balls{margin:4px 0 0}.lastres .ball{width:34px;font-size:17px}.bill{margin-bottom:12px}.st{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--line);color:var(--mute)}.st.win{background:var(--ok);color:#fff}.st.lose{background:light-dark(#fde8ea,#3a1418);color:var(--red2)}.pill{display:inline-flex;align-items:baseline;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;font:700 17px Prompt}.pill small{font:400 12px Sarabun;color:var(--mute)}.pill.w{border-color:var(--ok);color:var(--ok)}.pill.l{opacity:.7}nav::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}nav,.chips{scrollbar-width:none}.board .balls{flex-wrap:nowrap}.board .ball{width:clamp(34px,calc((100% - 60px)/6),72px);font-size:clamp(17px,4.2vw,36px)}.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.tabbar a,.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:56px;color:var(--mute);text-decoration:none;background:none;border:0;font:600 12px Sarabun;cursor:pointer}.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.tabbar a.on{color:var(--red2)}.tabbar a.on svg{stroke-width:2.4}.sheet{position:fixed;inset:0;background:#0008;z-index:45;display:none}.sheet.on{display:block}.sheetIn{position:absolute;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.mgrid a{display:block;border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);min-height:72px}.mgrid b{display:block;font:700 16px Prompt;color:var(--red2)}.mgrid small{color:var(--mute);font-size:13px}@media(max-width:900px){#nav{display:none}.tabbar{display:flex}body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}.top{padding:8px 12px;gap:10px;flex-wrap:nowrap}.logo{font-size:19px}.logo b{width:30px;height:30px;font-size:13px}.cartbtn{margin-left:auto;padding:8px 12px;font-size:14px;min-height:40px}.status{display:block;text-align:center;font-size:12px;padding:0 12px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status .dot{display:inline-block;margin-right:6px;vertical-align:middle}.chips{padding:10px 12px}.chip{padding:7px 12px;font-size:14px;min-height:40px}.band{padding:14px 12px}.card{padding:14px;border-radius:16px}.board{padding:16px;border-radius:18px}.board h1{font-size:26px}.toast{bottom:calc(88px + env(safe-area-inset-bottom))}.panel{padding-bottom:calc(22px + env(safe-area-inset-bottom))}.grid{gap:12px}.kpi .v{font-size:24px}.row{gap:8px}.btn{padding:10px 14px}}@media(max-width:420px){.cdbox div{min-width:0;flex:1;padding:6px 4px}.cdbox b{font-size:24px}.subs div{font-size:22px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header>
+  <div class="top">
+    <a class="logo" href="#home"><b>89</b>หวยแล็บ</a>
+    <nav id="nav">
+      <a href="#home" data-n="home">วันนี้</a><a href="#buy" data-n="buy">ซื้อเลข</a><a href="#history" data-n="history">ประวัติ</a><a href="#menu" data-n="menu">เมนูแนะนำทุกหวย</a><a href="#formulas" data-n="formulas">สูตรหวย</a><a href="#track" data-n="track">ผลงานบอท</a><a href="#results" data-n="results">ผลย้อนหลัง</a><a href="#demo" data-n="demo">บัญชีเดโม</a><a href="#about" data-n="about">วิธีคิด</a><a href="#admin" data-n="admin">หลังบ้าน</a>
+    </nav>
+    <button class="cartbtn" id="openCart">โพยของฉัน <span id="cartN">0</span></button>
+  </div>
+  <div class="status" id="status"><i class="dot"></i><span id="statusTxt">กำลังเชื่อมต่อผลล่าสุด…</span></div>
+</header>
+<div class="chips" id="chips"></div>
+
+<main class="wrap">
+<section data-v="home" class="band" style="padding-top:8px">
+  <div class="grid g2">
+    <div class="board" id="board"></div>
+    <div class="card" id="todayPicks"></div>
+  </div>
+  <div class="grid g4" id="kpis" style="margin-top:18px"></div>
+  <details class="card" style="margin-top:18px"><summary class="pr" style="cursor:pointer;font-weight:700">ข้อความแจ้งเตือน Telegram ของงวดนี้</summary>
+    <p class="small">ข้อความเดียวกับที่ระบบส่งเข้ากลุ่ม กดคัดลอกเพื่อส่งเองได้</p>
+    <pre id="tgPre" class="tgpre"></pre>
+    <button class="btn o" id="tgCopy">คัดลอกข้อความ</button></details>
+  <h2 style="margin:34px 0 14px">ผลล่าสุดทุกหวย</h2>
+  <div class="grid g3" id="allLatest"></div>
+</section>
+
+<section data-v="buy" class="band" style="padding-top:8px">
+  <div class="grid g2">
+    <div class="board" id="buyTop"></div>
+    <div class="card"><h2>ปุ่มมหาเฮง</h2><p class="small" style="margin:4px 0 12px">เลือกวิธีหาเลข แล้วกดเลขที่ชอบเพื่อใส่ในรายการซื้อ</p><div class="luck" id="luck"></div></div>
+  </div>
+  <div class="card" id="luckPanel" style="margin-top:18px" hidden></div>
+  <div class="card" style="margin-top:18px">
+    <h3>ป้อนเลขเอง</h3>
+    <form class="row" id="bForm" style="margin-top:10px">
+      <input id="bNum" inputmode="numeric" maxlength="6" placeholder="ป้อนเลข" style="width:160px;font:700 22px Prompt;letter-spacing:.1em" aria-label="เลข">
+      <select id="bType" aria-label="ประเภท"></select>
+      <input id="bAmt" type="number" min="1" style="width:140px" aria-label="จำนวนเงิน">
+      <span class="small" id="bCur"></span>
+      <button class="btn g">+ เพิ่ม</button>
+    </form>
+    <p class="small" id="bHint" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="row" style="justify-content:space-between"><h3 id="bListT">รายการซื้องวดนี้</h3><b class="pr" id="bSum" style="font-size:24px"></b></div>
+    <div id="bList"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="bPay" style="flex:1">ยืนยันสั่งซื้อ</button><button class="btn o" id="bCopy">คัดลอกรายการ</button><button class="btn o" id="bClear">ล้าง</button></div>
+    <div id="bDone" class="note" style="margin-top:12px" hidden></div>
+  </div>
+</section>
+
+<section data-v="history" class="band" style="padding-top:8px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>ประวัติการซื้อ</h2><p class="mute" style="margin:6px 0 0" id="hSub"></p></div>
+    <div class="row seg" id="hSeg"><button class="on" data-h="all">ทั้งหมด</button><button data-h="wait">รอผล</button><button data-h="win">ถูกรางวัล</button><button data-h="lose">ไม่ถูก</button></div></div>
+  <div class="grid g4" id="hK" style="margin-top:16px"></div>
+  <div id="hList" style="margin-top:18px"></div>
+</section>
+
+<section data-v="menu" class="band" style="padding-top:8px">
+  <h2>เมนูแนะนำวันนี้ ทุกหวย</h2>
+  <p class="mute" style="margin:6px 0 16px">เลขที่บอทแนะนำของงวดถัดไปในแต่ละหวย พร้อมสูตรที่ทำผลงานดีที่สุดย้อนหลัง กดที่หวยเพื่อดูเหตุผลทั้งหมด</p>
+  <div class="grid g2" id="menuGrid"></div>
+</section>
+
+<section data-v="formulas" class="band" style="padding-top:8px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2 id="fTitle">สูตรหวย</h2><p class="mute" style="margin:6px 0 0" id="fSub"></p></div>
+    <div class="row seg" id="fSeg"><button class="on" data-s="bot2">2 ตัวล่าง</button><button data-s="top2">2 ตัวบน</button></div></div>
+  <div class="note" style="margin:14px 0" id="fNote"></div>
+  <div class="card"><div class="scroll"><table class="stack" id="fTable"></table></div></div>
+  <p class="small" style="margin-top:10px">ทุกสูตรทดสอบแบบไม่ดูอนาคต: เลขของแต่ละงวดคิดจากผลที่ออกก่อนวันนั้นเท่านั้น · "สุ่มได้" คือโอกาสถ้าซื้อเลขจำนวนเท่ากันแบบสุ่ม · "เทียบสุ่ม" มากกว่า 1.00 แปลว่าทำได้ดีกว่าสุ่ม · ผลทดสอบคิดว่าผลที่ได้มาจากโชคได้มากแค่ไหน · กำไร/ขาดทุนคิดเลขละ 10 บาท จ่าย 90 เท่า</p>
+</section>
+
+<section data-v="track" class="band" style="padding-top:8px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:14px"><div><h2 id="trTitle">ผลงานบอท</h2><p class="mute" style="margin:6px 0 0">ทุกงวด บอทเลือกเลขก่อนผลออก โดยใช้แค่ผลจริงที่มีถึงวันนั้น แล้วตรวจกับผลจริง ไม่มีการแก้ย้อนหลัง</p></div>
+  <label class="small">ประเภท <select id="trType" aria-label="ประเภทเลข"><option value="any">ถูกอย่างน้อย 1 อย่าง</option><option value="b">2 ตัวล่าง</option><option value="t">2 ตัวบน</option><option value="h">3 ตัวบน</option></select></label></div>
+  <div class="grid g4" id="trK"></div>
+  <div class="card" style="margin-top:18px"><h3>ความแม่นสะสม เทียบกับการสุ่ม</h3><p class="small" id="trChartNote"></p><div class="fig" style="min-height:280px"><svg id="trChart"></svg></div></div>
+  <div class="card" style="margin-top:18px"><h3>บอททายอะไร ผลออกอะไร รายงวด</h3><div class="scroll"><table class="stack" id="trTable"></table></div></div>
+  <div class="card" style="margin-top:18px"><h3>ความแม่นของบอททุกหวย</h3><div class="scroll"><table class="stack" id="trAll"></table></div></div>
+</section>
+
+<section data-v="results" class="band" style="padding-top:8px">
+  <div class="grid g2">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 id="resTitle">ผลย้อนหลัง</h2>
+        <div class="row"><input id="findNum" inputmode="numeric" maxlength="3" placeholder="ค้นหาเลข เช่น 47" style="width:170px" aria-label="ค้นหาเลข"><select id="resLimit" aria-label="จำนวนงวด"><option value="30">30 งวด</option><option value="90">90 งวด</option><option value="9999">ทั้งหมด</option></select></div></div>
+      <p class="small" id="findInfo"></p>
+      <div class="scroll"><table class="stack" id="resTable"></table></div>
+    </div>
+    <div class="card">
+      <h3>ตาราง 2 ตัวล่าง 00–99 ใน <span id="heatW">90</span> งวดหลัง</h3>
+      <p class="small">สีเข้ม = ออกบ่อย ตัวเลขเล็ก = จำนวนครั้ง</p>
+      <div class="heat" id="heat"></div>
+      <div class="grid" style="margin-top:16px;grid-template-columns:1fr 1fr"><div><h3>เลขร้อน</h3><div id="hot" class="mute"></div></div><div><h3>เลขค้างนาน</h3><div id="cold" class="mute"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section data-v="demo" class="band" style="padding-top:8px">
+  <div class="grid g2">
+    <div>
+      <h2>บัญชีเดโม: บอทเล่นทุกงวดด้วยเงินสมมติ</h2>
+      <p class="mute" style="margin:6px 0 0">บอทเลือกเลขก่อนผลออก โดยใช้แค่ผลจริงที่มีถึงวันนั้น แล้วตรวจกับผลจริง ไม่มีการแก้ย้อนหลัง</p>
+      <div class="grid g2" id="demoK" style="margin-top:16px;grid-template-columns:1fr 1fr"></div>
+    </div>
+    <div class="card wallet">
+      <div class="row" style="justify-content:space-between"><h3>กระเป๋าเงินเดโม</h3><span class="small" id="walletWhere"></span></div>
+      <div class="pr" style="font-size:clamp(30px,4vw,42px);font-weight:800" id="walletBal">0 บาท</div>
+      <p class="small" style="margin:2px 0 12px" id="walletSub"></p>
+      <div class="row" id="presets"><button class="btn o" data-dep="1000">+1,000</button><button class="btn o" data-dep="5000">+5,000</button><button class="btn o" data-dep="10000">+10,000</button></div>
+      <form class="row" id="depForm" style="margin-top:10px"><input id="depAmt" type="number" min="100" max="10000000" step="100" placeholder="ระบุจำนวนเงิน" style="flex:1" aria-label="จำนวนเงินที่จะเติม"><button class="btn g">เติมเงิน</button></form>
+      <div id="depList" class="small" style="margin-top:12px"></div>
+      <button class="btn o" id="resetWallet" style="margin-top:10px">ล้างบัญชีเดโม</button>
+      <div id="resetAsk" class="note" hidden style="margin-top:10px">ล้างประวัติการเติมเงินทั้งหมด? <button class="btn" id="resetYes">ล้าง</button> <button class="btn o" id="resetNo">ยกเลิก</button></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><h3>ยอดเงินในบัญชีเดโม</h3><label class="small">ย้อนหลัง <select id="demoN" aria-label="จำนวนงวด"><option>20</option><option selected>50</option><option>100</option><option value="9999">ทั้งหมด</option></select> งวด</label></div><div class="fig"><svg id="chart"></svg></div></div>
+  <div class="card" style="margin-top:18px"><h3>บันทึกรายงวด</h3><p class="small" id="demoRule"></p><div class="scroll"><table class="stack" id="demoTable"></table></div></div>
+</section>
+
+<section data-v="admin" class="band" style="padding-top:8px">
+  <h2>หลังบ้าน</h2><p class="mute" style="margin:6px 0 16px" id="admWho"></p>
+  <div class="grid g2">
+    <div class="card"><h3>สถานะข้อมูล</h3><p class="small" id="admSt"></p><div class="scroll"><table class="stack" id="admTable"></table></div></div>
+    <div class="card"><h3>ลิงก์ร้านค้า</h3><p class="small">ปุ่ม "ไปซื้อที่ร้าน" จะเปิดลิงก์นี้ ต้องขึ้นต้นด้วย https://</p><form id="admLinks"></form></div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card"><h3>เพิ่ม / แก้ผลหวยเอง</h3><p class="small">ใช้เมื่อผลออกแล้วแต่ระบบยังไม่อัปเดต</p>
+      <form id="admRes" class="grid" style="gap:10px;margin-top:8px">
+        <select id="arL" aria-label="หวย"></select>
+        <input type="date" id="arD" aria-label="วันที่ออก">
+        <input id="arM" inputmode="numeric" maxlength="6" placeholder="เลขรางวัล (ลาว/ไทย 6 หลัก, ฮานอย/มาเลย์ 4 หลัก)" aria-label="เลขรางวัล">
+        <input id="arB" inputmode="numeric" maxlength="2" placeholder="2 ตัวล่าง (ลาวคิดให้อัตโนมัติ)" aria-label="2 ตัวล่าง">
+        <button class="btn">บันทึกผล</button>
+      </form><div id="arList" class="small" style="margin-top:10px"></div></div>
+    <div class="card"><h3>ลิงก์และข้อมูล</h3>
+      <p class="small">ลิงก์ Claude ของเว็บนี้ (คนดูต้องล็อกอิน Claude)</p><div class="row"><input id="admUrl" readonly style="flex:1" aria-label="ลิงก์"><button class="btn o" data-copyv="admUrl">คัดลอก</button></div>
+      <p class="small" style="margin-top:14px">ข้อความ Telegram งวดนี้ของหวยที่เลือก</p><button class="btn o" id="admTg">คัดลอกข้อความ Telegram</button>
+      <p class="small" style="margin-top:14px">สำรองผลหวยทั้งหมด (JSON)</p><button class="btn o" id="admJson">คัดลอกข้อมูลทั้งหมด</button></div>
+  </div>
+</section>
+
+<section data-v="about" class="band" style="padding-top:8px">
+  <div class="grid g2">
+    <div class="card"><h2>บอทคิดอย่างไร</h2>
+      <p>บอทใช้สูตรหวยยอดนิยม 11 สูตร (เลขร้อน เลขค้าง หลักเด่น ตามเลขงวดก่อน กลับเลข ชนบน-ล่าง เลขคู่มิตร เลขเบิ้ล ผลรวม 3 ตัวบนรูด 19 ประตู เลขเด่นวิ่งรูด 19 ประตู) ทุกสูตรเสนอเลขของตัวเอง แล้วบอทนับคะแนน โดยให้น้ำหนักกับสูตรที่ทำผลงานได้ดีใน 150 งวดก่อนหน้ามากกว่า เลขที่หลายสูตรชี้ตรงกันได้คะแนนสูงสุด บอทเลือก 5 ตัว</p>
+      <p>ทุกสูตรถูกทดสอบกับผลจริงทุกงวดที่มี (หวยไทย 10 ปี 2560–2569, หวยลาวทั้งปี 2569) ดูได้ที่หน้า <a href="#formulas">สูตรหวย</a> และ <a href="#track">ผลงานบอท</a></p>
+      <h3 style="margin-top:16px">ผลหวยมาจากไหน</h3>
+      <p><b>หวยลาว</b> เลข 6 ตัว ออกจันทร์–ศุกร์ ประมาณ 20:30 น. ใช้ 4 ตัวท้ายแบบที่นิยมในไทย: 3 ตัวบน = 3 ตัวท้าย, 2 ตัวบน = 2 ตัวท้าย, 2 ตัวล่าง = 2 ตัวหน้าของ 4 ตัวท้าย งวดที่ติดป้าย "ตรวจ 1 แหล่ง" ยังยืนยันจากแหล่งเดียว<br><b>หวยไทย</b> รางวัลที่ 1 และเลขท้าย 2 ตัวจากไทยรัฐ<br><b>ฮานอย / มาเลย์</b> เพิ่งเริ่มเก็บผล</p>
+    </div>
+    <div class="card"><h2>ความจริงที่ต้องรู้</h2>
+      <div class="note">การออกรางวัลเป็นการสุ่ม เลขทุกตัวมีโอกาสเท่ากันทุกงวด ผลทดสอบ 10 ปีแสดงว่าสูตรยอดนิยมเกือบทั้งหมดทำได้พอๆ กับสุ่ม สูตรที่ดูดีกว่าในอดีตก็อาจเป็นแค่โชค เพราะยิ่งทดสอบหลายสูตร ยิ่งมีบางสูตรดูดีโดยบังเอิญ</div>
+      <p>หวยรัฐบาลไทยซื้อได้ถูกกฎหมายผ่านช่องทางของสำนักงานสลากฯ และตัวแทนจำหน่าย การซื้อหวยต่างประเทศในไทยผิดกฎหมาย เล่นเพื่อความบันเทิงในวงเงินที่เสียได้ หากรู้สึกเล่นเกินตัว โทรสายด่วน 1323 (กรมสุขภาพจิต)</p></div>
+  </div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap row" style="justify-content:space-between"><span>หวยแล็บ — สถิติและเครื่องมือวิเคราะห์ ไม่ใช่การรับประกันผล</span><span id="dataNote"></span></div></footer>
+
+<div class="drawer" id="cart"><div class="panel" role="dialog" aria-label="โพยของฉัน">
+  <div class="row" style="justify-content:space-between"><h2>โพยของฉัน</h2><button class="x" id="closeCart" aria-label="ปิด">×</button></div>
+  <div id="cartList"></div>
+  <div class="row" style="justify-content:space-between"><b>รวม</b><b class="pr" id="cartSum" style="font-size:24px">0 บาท</b></div>
+  <button class="btn" id="checkout">สั่งซื้อ</button>
+  <button class="btn o" id="copyCart">คัดลอกโพย</button>
+  <button class="btn o" id="clearCart">ล้างโพย</button>
+  <div id="checkoutBox" class="note" hidden></div>
+  <details><summary class="small" style="cursor:pointer">ตั้งค่าลิงก์ร้านค้าที่ได้รับอนุญาต (สำหรับเจ้าของเว็บ)</summary>
+    <p class="small">ใส่ลิงก์หน้าสั่งซื้อของแต่ละหวย ปุ่มสั่งซื้อจะพาลูกค้าไปที่ลิงก์นั้น</p>
+    <select id="linkLotto" aria-label="หวย"></select><input id="linkUrl" placeholder="https://..." style="width:100%;margin-top:8px" aria-label="ลิงก์"><button class="btn o" id="saveLink" style="margin-top:8px">บันทึกลิงก์</button>
+  </details>
+</div></div>
+<div class="toast" id="toast"></div>
+<nav class="tabbar" id="tabbar" aria-label="เมนูหลัก">
+  <a href="#home" data-n="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>หน้าหลัก</span></a><a href="#buy" data-n="buy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM10 7v10"/></svg><span>ซื้อเลข</span></a><a href="#results" data-n="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>ผลหวย</span></a><a href="#history" data-n="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span>ประวัติ</span></a><button type="button" id="moreBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>เมนู</span></button>
+</nav>
+<div class="sheet" id="sheet"><div class="sheetIn" role="dialog" aria-label="เมนูทั้งหมด">
+  <div class="row" style="justify-content:space-between"><h2>เมนูทั้งหมด</h2><button class="x" id="sheetX" aria-label="ปิด">×</button></div>
+  <div class="mgrid">
+    <a href="#home"><b>วันนี้</b><small>ผลล่าสุด + บอทแนะนำ</small></a>
+    <a href="#buy"><b>ซื้อเลข</b><small>ปุ่มมหาเฮง ป้อนเลข สั่งซื้อ</small></a>
+    <a href="#history"><b>ประวัติ</b><small>โพยที่ซื้อ ถูก/ไม่ถูก</small></a>
+    <a href="#menu"><b>เมนูแนะนำทุกหวย</b><small>เลขแนะนำทุกหวยวันนี้</small></a>
+    <a href="#formulas"><b>สูตรหวย</b><small>11 สูตร + ความแม่นย้อนหลัง</small></a>
+    <a href="#track"><b>ผลงานบอท</b><small>บอททายอะไร ถูกกี่ %</small></a>
+    <a href="#results"><b>ผลย้อนหลัง</b><small>ทุกงวด + นามสัตว์</small></a>
+    <a href="#demo"><b>บัญชีเดโม</b><small>เติมเงินสมมติ</small></a>
+    <a href="#about"><b>วิธีคิด</b><small>ที่มาของข้อมูล</small></a>
+    <a href="#admin"><b>หลังบ้าน</b><small>ลิงก์ร้าน ผลหวย สถานะระบบ</small></a>
+  </div>
+</div></div>
+
+
+<script>/* หวยแล็บ bot engine v2 — popular formulas + walk-forward backtest + ensemble bot.
+   Shared by the page and the Telegram job (node bot.js data.json). */
+(function(G){
+const RATE={two:90,three:900},STAKE=20,MINH=10,LONG=150;
+const p2=n=>String(n).padStart(2,'0'),p3=n=>String(n).padStart(3,'0');
+const top3=r=>r.main.slice(-3),top2=r=>r.main.slice(-2),val=(r,t)=>t==='bot2'?r.bot2:top2(r);
+const rev=s=>s[1]+s[0];
+const uniq=a=>[...new Set(a)];
+/* 19 ประตู: every 2-digit number containing digit d */
+const door19=d=>{const o=[];for(let n=0;n<100;n++){const s=p2(n);if(s.includes(d))o.push(s)}return o};
+function freq(rows,t,W){const f=Array(100).fill(0);rows.slice(-W).forEach(r=>f[+val(r,t)]++);return f}
+function gaps(rows,t){const last=Array(100).fill(-1);rows.forEach((r,i)=>last[+val(r,t)]=i);return last.map(x=>x<0?1e4:rows.length-1-x)}
+function topBy(score,k){return score.map((s,n)=>({n:p2(n),s})).sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n)).slice(0,k).map(x=>x.n)}
+function hotDigit(rows,t,W){const c=Array(10).fill(0);rows.slice(-W).forEach(r=>[...val(r,t)].forEach(d=>c[+d]++));return String(c.indexOf(Math.max(...c)))}
+function seeded(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return(h>>>0)/4294967296}}
+/* Popular Thai number formulas. Each returns the 2-digit numbers it picks for series t (bot2 / top2) from past rows only. */
+const FORMULAS=[
+ {id:'hot',name:'เลขร้อน (ออกบ่อย 40 งวด)',desc:'5 เลขที่ออกบ่อยที่สุดใน 40 งวดหลัง',fn:(R,t)=>topBy(freq(R,t,40).map((c,n,a)=>c+n*1e-6*0),5)},
+ {id:'hot15',name:'เลขร้อนระยะสั้น (15 งวด)',desc:'5 เลขที่ออกบ่อยใน 15 งวดหลัง',fn:(R,t)=>topBy(freq(R,t,15),5)},
+ {id:'cold',name:'เลขค้าง (ไม่ออกนานสุด)',desc:'5 เลขที่หายไปนานที่สุด',fn:(R,t)=>topBy(gaps(R,t),5)},
+ {id:'digit',name:'หลักสิบ/หลักหน่วยเด่น',desc:'จับคู่หลักสิบกับหลักหน่วยที่ออกบ่อยใน 30 งวด',fn:(R,t)=>{const a=Array(10).fill(0),b=Array(10).fill(0);R.slice(-30).forEach(r=>{const v=val(r,t);a[+v[0]]++;b[+v[1]]++});return topBy(Array.from({length:100},(_,n)=>a[n/10|0]+b[n%10]),5)}},
+ {id:'repeat',name:'ตามเลขงวดก่อน',desc:'ซื้อเลขที่เพิ่งออกงวดล่าสุด',fn:(R,t)=>[val(R.at(-1),t)]},
+ {id:'reverse',name:'กลับเลขงวดก่อน',desc:'เลขงวดก่อนแบบกลับหน้า-หลัง',fn:(R,t)=>{const v=val(R.at(-1),t);return v[0]===v[1]?[v]:[rev(v)]}},
+ {id:'cross',name:'สูตรชนบน-ล่าง',desc:'สลับหลักระหว่าง 2 ตัวบนกับ 2 ตัวล่างของงวดก่อน',fn:(R,t)=>{const r=R.at(-1),a=top2(r),b=r.bot2;return uniq([a[0]+b[1],b[0]+a[1],a[1]+b[0],b[1]+a[0]])}},
+ {id:'mitr',name:'เลขคู่มิตร (+5)',desc:'เลขคู่มิตร 1-6 2-7 3-8 4-9 5-0 ของงวดก่อน',fn:(R,t)=>{const v=val(R.at(-1),t),m=d=>String((+d+5)%10);return uniq([m(v[0])+v[1],v[0]+m(v[1]),m(v[0])+m(v[1]),rev(m(v[0])+m(v[1]))])}},
+ {id:'double',name:'เลขเบิ้ล',desc:'00 11 22 … 99 (10 ตัว)',fn:()=>[0,1,2,3,4,5,6,7,8,9].map(d=>''+d+d)},
+ {id:'sum3',name:'ผลรวม 3 ตัวบน รูด 19 ประตู',desc:'บวกเลข 3 ตัวบนงวดก่อน เอาหลักหน่วยไปรูด 19 ประตู',fn:R=>{const s=[...top3(R.at(-1))].reduce((a,c)=>a+ +c,0)%10;return door19(String(s))}},
+ {id:'hot19',name:'เลขเด่นวิ่ง รูด 19 ประตู',desc:'เลขตัวเดียวที่ออกบ่อยที่สุด 20 งวด แล้วรูด 19 ประตู',fn:(R,t)=>door19(hotDigit(R,t,20))},
+ {id:'random',name:'สุ่มเลข 5 ตัว (ไว้เทียบ)',desc:'สุ่มล้วนๆ ใช้วัดว่าสูตรอื่นดีกว่าดวงจริงไหม',noVote:1,fn:(R,t)=>{const r=seeded(R.at(-1).d+t),o=new Set();while(o.size<5)o.add(p2(Math.floor(r()*100)));return[...o]}}];
+const fname=id=>id==='bot'?'บอทรวมหลายสูตร':(FORMULAS.find(f=>f.id===id)||{name:id}).name;
+/* chance of hitting at least h times in n draws if the formula were pure luck (p = expected rate) */
+function pAtLeast(h,n,p){if(h<=0)return 1;let lp=n*Math.log(1-p),pm=Math.exp(lp),cdf=0;for(let k=0;k<h;k++){cdf+=pm;pm=pm*(n-k)/(k+1)*p/(1-p)}return Math.max(0,1-cdf)}
+function verdict(s){if(s.all.n<20)return{t:'ข้อมูลยังน้อย',c:'mute'};const p=pAtLeast(s.all.h,s.all.n,Math.min(.99,s.expRate/100));if(s.lift>=1&&p<0.01)return{t:'ดีกว่าสุ่มชัดเจน',c:'pos',p};if(s.lift>=1&&p<0.05)return{t:'ดีกว่าสุ่มเล็กน้อย',c:'pos',p};if(s.lift>=0.85)return{t:'พอๆ กับสุ่ม',c:'mute',p};return{t:'แย่กว่าสุ่ม',c:'neg',p}}
+/* walk-forward: picks for draw i use rows[0..i-1] only */
+function runSeries(rows,t){
+  const n=rows.length,res={};
+  for(const f of FORMULAS){const P=[];for(let i=MINH;i<=n;i++)P.push(f.fn(rows.slice(0,i),t));res[f.id]=P}
+  const actual=i=>val(rows[MINH+i],t);
+  /* ensemble: each formula votes for its numbers, weighted by its lift over the previous LONG draws (score per number = sum w/sqrt(k)) */
+  const ens=[],steps=n-MINH;
+  const hitArr={};for(const f of FORMULAS)hitArr[f.id]=res[f.id].map((p,i)=>i<steps&&p.includes(actual(i))?1:0);
+  for(let i=0;i<=steps;i++){
+    const sc=Array(100).fill(0),why=Array.from({length:100},()=>[]);
+    for(const f of FORMULAS){if(f.noVote)continue;const P=res[f.id];let h=0,e=0;for(let j=Math.max(0,i-LONG);j<i;j++){h+=hitArr[f.id][j];e+=P[j].length/100}
+      const w=(h+1)/(e+1);for(const x of P[i]){sc[+x]+=w/Math.sqrt(P[i].length);why[+x].push(f.id)}}
+    const top=sc.map((s,k)=>({n:p2(k),s,f:why[k]})).sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n)).slice(0,5);
+    ens.push(top)}
+  res.bot=ens.map(x=>x.map(y=>y.n));
+  const stats=[...FORMULAS.map(f=>f.id),'bot'].map(id=>{const P=res[id],k=Math.round(P.slice(0,Math.max(1,steps)).reduce((s,p)=>s+p.length,0)/Math.max(1,steps));
+    const hits=P.slice(0,steps).map((p,i)=>p.includes(actual(i))?1:0);
+    const sum=a=>a.reduce((s,x)=>s+x,0),cnt=(m)=>{const a=m?hits.slice(-m):hits;return{h:sum(a),n:a.length}};
+    const all=cnt(0),r30=cnt(30),r100=cnt(100),exp=P.slice(0,steps).reduce((s,p)=>s+p.length/100,0);
+    const cost=P.slice(0,steps).reduce((s,p)=>s+p.length,0);
+    return{id,name:fname(id),desc:id==='bot'?'นับเสียงจากทุกสูตร ให้น้ำหนักสูตรที่ทำได้ดีใน 150 งวดก่อนหน้า แล้วเลือก 5 เลขที่ได้คะแนนสูงสุด':FORMULAS.find(f=>f.id===id).desc,
+      next:P[steps],k,all,r30,r100,rate:all.n?all.h/all.n*100:0,expRate:all.n?exp/all.n*100:k,lift:exp?all.h/exp:0,pl:all.h*RATE.two-cost,hits}});
+  return{stats,ens,res,steps}}
+/* 3 ตัวบน: digit frequency by position over the last 40 draws */
+function top3pos(rows){const W=Math.min(40,rows.length),pos=[0,1,2].map(()=>Array(10).fill(0));rows.slice(-W).forEach(r=>[...top3(r)].forEach((c,i)=>pos[i][+c]++));
+  const t=[];for(let n=0;n<1000;n++){const s=p3(n);t.push({n:s,c:[pos[0][+s[0]],pos[1][+s[1]],pos[2][+s[2]]],s:(pos[0][+s[0]]+1)*(pos[1][+s[1]]+1)*(pos[2][+s[2]]+1)})}
+  return{W,list:t.sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n)).slice(0,3)}}
+function digits(rows){const W=Math.min(30,rows.length),c=Array(10).fill(0);rows.slice(-W).forEach(r=>[...top3(r)+r.bot2].forEach(d=>c[+d]++));return{W,list:c.map((n,d)=>({d,c:n})).sort((a,b)=>b.c-a.c).slice(0,3)}}
+function numStats(rows,t,n){const W=Math.min(40,rows.length);let fq=0;rows.slice(-W).forEach(r=>{if(val(r,t)===n)fq++});let g=null;for(let i=rows.length-1;i>=0;i--)if(val(rows[i],t)===n){g=rows.length-1-i;break}return{fq,W,gap:g}}
+/* full analysis for one lottery */
+function analyzeAll(rows){
+  if(rows.length<=MINH)return null;
+  const B=runSeries(rows,'bot2'),T=runSeries(rows,'top2'),steps=rows.length-MINH;
+  const log=[];for(let i=0;i<steps;i++){const r=rows[MINH+i],pr=rows.slice(0,MINH+i),h3=top3pos(pr).list.map(x=>x.n);
+    const b=B.res.bot[i],t=T.res.bot[i];log.push({r,b,t,h:h3,hb:b.includes(r.bot2),ht:t.includes(top2(r)),hh:h3.includes(top3(r))})}
+  const nb=B.ens[steps],nt=T.ens[steps],h3=top3pos(rows),dg=digits(rows);
+  const deco=(x,t)=>({...x,...numStats(rows,t,x.n),fnames:x.f.map(fname)});
+  return{log,B,T,next:{b:nb.map(x=>deco(x,'bot2')),t:nt.slice(0,3).map(x=>deco(x,'top2')),h:h3.list,hW:h3.W,dg:dg.list,dW:dg.W}}}
+const anyHit=x=>x.hb||x.ht||x.hh;
+const hitOf=(x,t)=>t==='b'?x.hb:t==='t'?x.ht:t==='h'?x.hh:anyHit(x);
+const base={b:5,t:5,h:0.3,any:100*(1-0.95*0.95*0.997)};
+function acc(log,t,n){const L=n?log.slice(-n):log;if(!L.length)return null;const h=L.filter(x=>hitOf(x,t)).length;return{h,n:L.length,p:h/L.length*100}}
+function plOf(log){return log.reduce((s,x)=>s+(x.hb?STAKE*RATE.two:0)+(x.ht?STAKE*RATE.two:0)+(x.hh?STAKE*RATE.three:0)-STAKE*13,0)}
+function why2(x){const g=x.gap==null?`ไม่เคยออกใน ${x.W} งวด`:x.gap===0?'เพิ่งออกงวดล่าสุด':`ไม่ออกมา ${x.gap} งวด`;return `${x.fnames.length} สูตรชี้ตรงกัน: ${x.fnames.join(', ')} · ออก ${x.fq} ครั้งใน ${x.W} งวด · ${g}`}
+function why3(x,W){return `หลักร้อย ${x.n[0]} ออก ${x.c[0]} ครั้ง · หลักสิบ ${x.n[1]} ออก ${x.c[1]} ครั้ง · หลักหน่วย ${x.n[2]} ออก ${x.c[2]} ครั้ง (ใน ${W} งวด)`}
+function shares(list){const tot=list.reduce((s,x)=>s+x.s,0)||1;let left=100;return list.map((x,i)=>{const v=i===list.length-1?left:Math.round(x.s/tot*100);left-=v;return v})}
+const stars=(s,mx)=>{const k=Math.max(1,Math.min(5,Math.round(s/mx*5)));return '★'.repeat(k)+'☆'.repeat(5-k)};
+const fmtRate=s=>`${s.rate.toFixed(1)}% (${s.all.h}/${s.all.n})`;
+function message(name,rows,nextDate,link){
+  const A=analyzeAll(rows);if(!A)return `🎯 ${name}\nยังมีผลจริงไม่พอให้บอทวิเคราะห์ (${rows.length} งวด)`;
+  const N=A.next,sh=shares(N.b),mx=N.b[0].s,last=A.log.at(-1),ck=v=>v?'✅':'❌';
+  const best=s=>s.stats.filter(x=>x.id!=='random'&&x.all.n>=20).sort((a,b)=>b.lift-a.lift)[0];
+  const bB=best(A.B),bT=best(A.T),bot=A.B.stats.find(x=>x.id==='bot'),rnd=A.B.stats.find(x=>x.id==='random');
+  const a=(n)=>{const x=acc(A.log,'any',n);return x?`${x.p.toFixed(0)}% (${x.h}/${x.n})`:'-'};
+  return [`🎯 บอทแนะนำ ${name} งวด ${nextDate}`,`วิเคราะห์จากผลจริง ${rows.length} งวด · ใช้ ${FORMULAS.length-1} สูตรยอดนิยมรวมกัน`,
+  ``,`🔢 เลขเด่นวิ่ง: ${N.dg.map(x=>x.d).join(' - ')} (ออกบ่อยสุดใน ${N.dW} งวด)`,
+  ``,`⬇️ 2 ตัวล่าง (ดาว = คะแนน · % = แบ่งเงินแนะนำ)`,...N.b.map((x,i)=>`• ${x.n}  ${stars(x.s,mx)}  ${sh[i]}%\n   ${why2(x)}`),
+  ``,`⬆️ 2 ตัวบน: ${N.t.map(x=>x.n).join(' · ')}`,...N.t.map(x=>`   ${x.n}: ${why2(x)}`),
+  ``,`🎲 3 ตัวบน: ${N.h.map(x=>x.n).join(' · ')}`,`   ${why3(N.h[0],N.hW)}`,
+  ``,`📊 สูตรที่ดีที่สุดย้อนหลัง ${bB.all.n} งวด`,`• 2 ตัวล่าง: ${bB.name} → ${bB.next.slice(0,10).join(' ')}${bB.next.length>10?' …':''} (ถูก ${fmtRate(bB)} · ถ้าสุ่มเลขจำนวนเท่ากันได้ ${bB.expRate.toFixed(1)}%)`,
+  `• 2 ตัวบน: ${bT.name} → ${bT.next.slice(0,10).join(' ')}${bT.next.length>10?' …':''} (ถูก ${fmtRate(bT)} · สุ่มได้ ${bT.expRate.toFixed(1)}%)`,
+  `• บอทรวมสูตร 2 ตัวล่าง: ถูก ${fmtRate(bot)} · สุ่ม 5 ตัวเฉยๆ: ${fmtRate(rnd)}`,
+  `• บอทถูกอย่างน้อย 1 อย่าง: 30 งวด ${a(30)} · ทั้งหมด ${a(0)} · ถ้าสุ่มราว ${base.any.toFixed(0)}%`,
+  last?`📝 งวดก่อน ${last.r.d}: ออก ${last.r.main} (3บน ${top3(last.r)} · ล่าง ${last.r.bot2}) → 2ล่าง ${ck(last.hb)} 2บน ${ck(last.ht)} 3บน ${ck(last.hh)}`:'',
+  ``,`⚠️ เป็นสถิติ ไม่การันตีผล หวยเป็นการสุ่ม เล่นในวงเงินที่เสียได้`,link?`ดูทั้งหมด: ${link}`:''].filter((l,i,arr)=>!(l===''&&arr[i-1]==='')).join('\n').trim()}
+const api={pAtLeast,verdict,RATE,STAKE,MINH,LONG,FORMULAS,fname,p2,p3,top3,top2,val,analyzeAll,runSeries,anyHit,hitOf,base,acc,plOf,why2,why3,shares,stars,message,door19};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else G.LB=api;
+if(typeof require!=='undefined'&&typeof module!=='undefined'&&require.main===module){
+  const D=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));
+  for(const l of Object.keys(D.next)){const rows=(D.rows[l]||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));console.log(message(D.names[l]||l,rows,D.next[l],D.link)+'\n\n-----\n')}}
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SEED={"th":[["170117","145157","25","511,663","516,836"],["170201","054672","42","066,807","426,628"],["170216","229116","14","464,128","953,375"],["170301","978453","78","560,450","577,052"],["170316","273863","92","918,324","941,694"],["170401","392785","80","057,020","500,709"],["170416","816729","40","766,973","241,807"],["170502","008656","35","949,573","773,923"],["170516","454891","53","396,008","603,490"],["170601","053630","61","121,218","581,881"],["170616","943142","47","626,878","740,373"],["170701","112360","26","226,489","688,005"],["170716","820327","87","835,584","390,823"],["170801","756519","36","061,386","787,989"],["170816","715431","37","115,302","253,945"],["170901","143224","65","345,679","278,195"],["170916","170143","71","172,647","340,388"],["171001","880714","52","611,726","462,952"],["171016","413494","86","180,971","287,128"],["171101","533726","85","165,425","485,036"],["171116","292391","98","961,831","477,628"],["171201","451005","33","626,303","601,257"],["171216","955596","89","616,836","290,938"],["171230","911234","98","495,373","953,504"],["180117","203823","50","624,799","236,397"],["180201","026853","31","106,947","181,519"],["180216","309915","39","007,388","230,748"],["180302","759415","29","318,870","723,589"],["180316","218559","82","720,064","205,489"],["180401","412073","85","787,131","924,638"],["180416","739229","60","273,654","076,526"],["180502","248038","85","980,527","225,602"],["180516","075629","20","357,130","506,047"],["180601","988117","95","553,310","248,650"],["180616","223131","46","432,507","132,868"],["180701","963623","83","901,429","210,217"],["180716","596324","27","530,403","362,138"],["180801","386602","78","903,832","549,726"],["180816","586117","10","670,340","815,591"],["180901","734510","26","512,464","202,097"],["180916","149760","79","539,323","297,155"],["181001","452643","99","726,594","810,561"],["181016","200515","93","392,186","212,192"],["181101","149840","58","384,576","509,046"],["181116","989903","16","930,471","140,876"],["181201","021840","67","045,307","988,561"],["181216","356564","62","480,948","369,297"],["181230","735867","02","913,031","701,884"],["190117","197079","65","206,412","660,127"],["190201","967134","04","643,779","948,197"],["190216","074824","56","881,910","879,612"],["190301","345650","65","999,137","830,837"],["190316","724628","64","883,148","877,154"],["190401","109767","52","888,959","403,975"],["190416","570331","23","930,512","966,968"],["190502","061324","25","043,476","699,374"],["190516","962526","71","949,669","828,018"],["190601","516461","46","589,713","560,215"],["190616","174055","29","884,625","800,127"],["190701","943647","86","864,239","375,006"],["190715","369765","88","901,355","556,113"],["190801","387006","58","983,135","795,562"],["190816","775476","89","149,912","563,580"],["190901","798787","20","210,847","439,274"],["190916","340388","85","947,733","925,939"],["191001","691197","59","920,392","606,797"],["191016","812564","15","255,625","598,132"],["191101","967375","79","323,806","021,206"],["191116","017223","32","164,640","085,194"],["191201","453522","81","617,261","457,013"],["191216","529924","97","138,043","555,665"],["191230","510541","81","116,382","250,140"],["200117","491774","68","132,004","595,379"],["200201","589227","06","259,552","927,375"],["200216","781403","94","952,515","030,918"],["200301","875938","98","294,328","597,780"],["200316","503446","77","726,258","661,404"],["200516","051095","22","430,285","191,364"],["200601","831567","24","489,264","562,582"],["200616","516967","64","876,882","625,565"],["200701","347258","83","362,095","307,094"],["200716","873286","53","510,533","682,494"],["200801","569391","92","931,575","578,809"],["200816","945811","88","712,614","364,733"],["200901","999997","98","725,636","957,342"],["200916","244083","57","220,127","853,623"],["201001","837893","59","757,594","595,110"],["201016","286051","38","189,464","980,045"],["201101","506404","40","154,598","245,062"],["201116","972661","46","368,741","208,255"],["201201","100994","84","093,776","984,834"],["201216","201303","70","377,828","072,517"],["201230","803628","19","336,804","924,321"],["210117","384395","15","653,367","878,566"],["210201","912307","97","605,248","282,651"],["210216","424603","39","861,318","057,817"],["210301","835538","73","290,838","051,806"],["210316","890422","19","036,902","396,256"],["210401","472270","05","755,283","393,577"],["210416","100787","56","143,013","478,264"],["210502","501272","18","306,018","498,129"],["210516","684579","14","843,615","276,970"],["210601","292972","45","620,193","978,723"],["210616","691861","17","054,007","447,668"],["210701","713517","29","794,073","511,414"],["210716","556725","70","174,058","233,927"],["210801","910261","69","103,307","004,785"],["210816","046750","23","421,666","160,355"],["210901","114475","79","278,302","458,123"],["210916","070935","90","609,817","379,007"],["211001","578171","83","285,361","379,449"],["211016","386372","38","602,964","295,798"],["211101","045037","95","458,247","755,331"],["211116","032761","57","648,471","844,245"],["211201","077258","82","740,739","485,401"],["211216","639235","83","097,629","476,522"],["211230","819068","36","591,979","547,419"],["220117","880159","92","731,786","529,119"],["220201","944308","30","942,061","509,485"],["220217","098597","57","644,085","816,592"],["220301","061905","07","236,834","234,691"],["220316","737867","03","349,985","989,788"],["220401","970618","10","738,391","578,870"],["220416","395919","58","859,289","413,508"],["220502","658642","09","778,518","041,325"],["220516","155012","06","247,736","540,236"],["220601","319196","02","817,679","213,652"],["220616","361807","92","549,285","228,106"],["220701","981417","61","287,242","002,542"],["220716","620405","53","159,834","279,061"],["220801","436594","14","893,266","447,282"],["220816","331583","42","271,300","284,876"],["220901","929332","83","725,298","604,210"],["220916","943703","75","971,540","631,432"],["221001","484669","50","206,996","278,194"],["221016","613106","15","158,037","606,799"],["221101","913106","70","722,839","343,922"],["221116","121789","64","722,532","157,973"],["221201","375805","08","170,786","409,421"],["221216","845093","14","912,411","855,593"],["221230","157196","58","007,522","250,425"],["230117","812519","47","443,389","849,564"],["230201","297411","92","181,789","101,664"],["230216","590417","80","664,195","523,377"],["230301","417652","55","577,919","748,984"],["230316","025873","73","420,800","355,544"],["230401","087907","99","111,914","698,290"],["230416","984906","71","670,678","797,551"],["230502","843019","65","500,780","269,187"],["230516","132903","99","739,678","693,731"],["230601","125272","09","681,000","971,386"],["230616","264872","30","519,628","202,874"],["230701","922605","16","867,281","947,491"],["230716","169530","62","261,384","780,066"],["230731","260453","11","268,708","387,601"],["230816","471782","67","431,739","737,742"],["230901","915478","91","521,596","692,291"],["230916","320812","46","699,037","344,057"],["231001","727202","66","355,324","426,615"],["231016","931446","44","398,167","970,272"],["231101","743951","63","913,335","019,349"],["231116","557990","14","412,346","778,961"],["231201","251097","91","265,055","280,092"],["231216","356757","85","058,410","964,584"],["231230","625544","89","600,648","882,456"],["240117","105979","61","429,931","196,635"],["240201","607063","09","943,454","591,544"],["240216","941395","43","056,330","587,375"],["240301","253603","79","975,900","382,703"],["240316","997626","78","571,509","794,329"],["240401","803481","90","122,809","559,947"],["240416","943598","79","729,727","154,200"],["240502","980116","17","104,763","833,634"],["240516","205690","60","885,747","137,070"],["240601","530593","42","194,364","421,734"],["240616","518504","31","428,016","447,426"],["240701","434503","89","839,975","778,647"],["240716","367336","21","331,011","421,618"],["240801","407041","46","408,579","622,070"],["240816","095867","28","334,212","697,728"],["240901","199606","94","173,220","094,388"],["240916","608662","37","230,904","008,408"],["241001","718665","59","053,812","079,566"],["241016","482962","00","648,561","919,493"],["241101","536044","32","174,225","063,231"],["241116","187221","38","036,923","980,547"],["241201","669843","61","626,559","098,654"],["241216","097863","21","290,742","881,339"],["250102","730209","51","446,065","376,297"],["250117","807779","23","961,699","448,477"],["250201","558700","51","285,418","824,685"],["250216","847377","50","268,613","652,001"],["250301","818894","54","139,530","781,656"],["250316","757563","32","595,927","457,309"],["250401","669687","36","635,760","180,666"],["250416","266227","85","413,254","474,760"],["250502","213388","06","826,116","167,662"],["250516","251309","87","109,231","965,631"],["250601","559352","20","349,134","307,044"],["250616","507392","06","243,017","299,736"],["250701","949246","91","680,169","918,261"],["250716","245324","26","995,171","084,336"],["250801","811852","50","525,142","891,512"],["250816","994865","63","602,247","834,989"],["250901","506356","31","131,012","022,209"],["250916","074646","58","740,512","308,703"],["251001","876978","77","843,532","280,605"],["251016","059696","61","955,531","889,476"],["251101","345898","87","449,328","111,690"],["251116","458145","37","602,242","389,239"],["251201","461252","22","655,389","137,995"],["251216","763895","52","431,176","014,449"],["260102","837706","16","694,347","288,765"],["260117","878972","02","299,815","662,363"],["260201","174629","48","917,195","408,041"],["260216","340563","07","527,241","578,169"],["260301","820866","06","479,054","068,837"],["260316","833009","64","510,983","439,954"],["260401","292514","47","406,113","851,098"],["260416","309612","77","355,108","868,424"],["260502","536077","43","267,318","065,153"],["260516","107387","08","298,091","602,716"],["260601","173770","95","848,415","410,938"],["260616","287184","48","758,434","007,721"],["260701","751495","62","001,980","304,531"],["260716","639214","71","683,709","746,427"],["260801","932479","69","413,672","154,039"],["260816","004615","53","731,429","937,094"],["260901","417212","04","257,346","136,740"],["260916","730640","64","060,521","266,041"],["261001","402701","70","791,912","058,396"],["261016","011781","48","402,392","171,255"],["261101","423224","85","300,950","393,804"],["261116","645654","06","938,101","106,782"],["261201","272375","83","866,276","792,417"]],"la":[["260102","253626","36"],["260105","883845","38",1],["260107","007653","76",1],["260109","300905","09"],["260112","276753","67",1],["260114","558060","80",1],["260116","844182","41",1],["260119","907789","77",1],["260121","319685","96",1],["260123","518401","84",1],["260126","300932","09",1],["260128","103439","34",1],["260130","077039","70",1],["260202","087085","70"],["260204","168073","80",1],["260211","596469","64",1],["260213","966668","66"],["260218","606209","62",1],["260220","241955","19"],["260223","060013","00",1],["260225","264779","47",1],["260227","742571","25"],["260302","073289","32",1],["260304","421958","19",1],["260306","392926","29"],["260311","845181","51",1],["260313","093786","37",1],["260316","996315","63",1],["260318","504329","43",1],["260323","773101","31",1],["260325","841971","19",1],["260327","627449","74",1],["260330","071585","15",1],["260401","396810","68",1],["260402","990643","06",1],["260403","097049","70",1],["260406","164488","44",1],["260407","395211","52",1],["260408","198977","89",1],["260409","081478","14",1],["260410","790389","03",1],["260413","727568","75",1],["260417","415079","50",1],["260420","830599","05",1],["260421","261907","19",1],["260422","288257","82",1],["260423","992179","21",1],["260424","233079","30",1],["260427","690927","09",1],["260428","270947","09",1],["260429","897768","77",1],["260430","045292","52",1],["260504","749193","91"],["260505","797032","70"],["260506","374260","42"],["260507","469700","97"],["260508","627877","78"],["260511","457509","75"],["260512","344931","49"],["260513","220572","05"],["260514","979996","99"],["260515","807095","70"],["260518","563369","33"],["260519","050470","04"],["260520","962377","23"],["260521","938769","87"],["260522","743763","37",1],["260525","691489","14",1],["260526","922679","26",1],["260527","680172","01",1],["260528","352415","24",1],["260529","762722","27",1],["260601","587788","77",1],["260602","963211","32",1],["260603","390549","05",1],["260604","593026","30"],["260605","052469","24"],["260608","348526","85"],["260609","165245","52"],["260610","674557","45",1],["260611","475411","54",1],["260612","596060","60",1],["260615","842113","21",1],["260616","535883","58",1],["260617","843303","33",1],["260618","033430","34",1],["260619","074240","42",1],["260622","153818","38",1],["260623","935721","57",1],["260624","618102","81",1],["260625","529179","91",1],["260626","651577","15",1],["260629","956782","67",1],["260630","608383","83",1],["260701","848147","81",1],["260702","539460","94",1],["260703","590392","03",1],["260706","862227","22",1],["260707","749659","96",1],["260708","766920","69",1],["260709","862891","28",1],["260710","000277","02",1],["260713","102866","28",1],["260714","331546","15",1],["260715","339375","93",1],["260716","256395","63",1],["260717","364604","46",1],["260720","059073","90",1],["260721","096592","65",1],["260722","930768","07",1],["260723","786276","62",1],["260724","382561","25",1],["260727","804970","49",1],["260728","950480","04",1],["260729","081480","14"],["260730","740702","07"],["260731","323290","32"],["260803","111680","16"],["260804","437886","78"],["260805","382222","22",1],["260806","507634","76",1],["260807","197677","76"],["260810","213030","30"],["260811","459670","96"],["260812","729718","97"],["260813","693606","36"],["260814","897941","79"],["260817","046707","67"],["260818","538222","82"],["260819","726063","60"],["260820","254900","49"],["260821","530253","02"],["260824","655552","55"],["260825","046600","66"],["260826","775523","55"],["260827","909759","97"],["260828","250623","06"],["260831","894389","43"],["260901","548475","84"],["260902","325351","53"],["260903","805088","50"],["260904","304187","41"],["260907","786735","67"],["260908","043743","37"],["260909","133816","38"],["260910","297128","71"],["260911","323350","33"],["260914","043344","33"],["260915","278249","82"],["260916","358902","89"],["260917","607595","75"],["260918","303502","35"],["260921","369225","92"],["260922","247507","75"],["260923","987960","79"],["260924","142667","26"],["260925","142383","23"],["260928","524277","42"],["260929","676616","66"],["260930","313653","36"],["261001","815609","56"],["261002","564693","46"],["261005","272607","26"],["261006","121878","18"],["261007","530090","00"],["261008","856998","69"],["261009","465647","56"],["261012","377592","75"],["261013","487658","76"],["261014","500358","03"],["261015","306261","62"],["261016","936052","60"],["261019","046331","63"],["261020","697767","77"],["261021","435208","52"],["261022","278077","80"],["261023","740111","01"],["261026","160042","00"],["261027","653372","33"],["261028","740618","06"],["261029","723294","32"],["261030","863206","32"],["261102","738155","81"],["261103","145713","57"],["261104","048808","88"],["261105","124079","40"],["261106","808098","80"],["261109","337038","70"],["261110","173546","35"],["261111","522193","21"],["261112","189836","98"],["261113","290900","09"],["261116","460071","00"],["261117","489441","94"],["261118","265341","53"],["261119","928727","87"],["261120","603947","39"],["261123","575791","57"],["261124","230179","01"],["261125","261801","18"],["261126","117823","78"],["261127","104103","41"],["261130","750705","07"],["261201","421737","17"]],"hns":[["261124","3810","04"],["261125","7939","75"],["261126","8934","58"],["261127","5610","08"],["261128","1343","15"],["261129","5833","74"]],"hn":[["261124","7489","30"],["261125","5302","91"],["261126","9621","11"],["261128","4191","33"],["261129","2612","49"]],"hnv":[["261124","3095","66"],["261125","8882","35"],["261126","6375","48"],["261128","3720","27"],["261129","0723","37"]]};
+const LINK='https://claude.ai/artifact/Vm4efFFq71atfRHqWPmS6q';
+const LOTTOS=[
+ {id:'la',name:'หวยลาวพัฒนา',time:'20:30',sch:d=>d.getDay()>0&&d.getDay()<6,when:'จันทร์–ศุกร์',src:'tnews, Sanook, PPTV, ข่าวสด',cur:'กีบ',amt:1000},
+ {id:'th',name:'หวยรัฐบาลไทย',time:'16:00',sch:d=>d.getDate()===1||d.getDate()===16,when:'วันที่ 1 และ 16',fixed:['2026-12-17','2026-12-30'],src:'ไทยรัฐ'},
+ {id:'hn',name:'ฮานอยปกติ',time:'18:30',sch:()=>true,when:'ทุกวัน',src:'Sanook'},
+ {id:'hns',name:'ฮานอยพิเศษ',time:'17:30',sch:()=>true,when:'ทุกวัน',src:'Sanook'},
+ {id:'hnv',name:'ฮานอย VIP',time:'19:30',sch:()=>true,when:'ทุกวัน',src:'Sanook'},
+ {id:'my',name:'มาเลย์ 4D',time:'19:00',sch:d=>[0,3,6].includes(d.getDay()),when:'พุธ เสาร์ อาทิตย์',src:''}];
+const {RATE,MINH,FORMULAS,fname,acc,plOf,hitOf,base,why2,why3,shares,stars,verdict}=LB;
+const STAKE=20,START=10000;
+const ANIMALS=['ปลาเล็ก','หอย','ห่าน','นกยูง','สิงโต','เสือ','หมู','กระต่าย','ควาย','นาก','สุนัข','ม้า','ช้าง','แมวบ้าน','หนู','ผึ้ง','นกกระยาง','แมวป่า','ผีเสื้อ','ตะขาบ','นกนางแอ่น','นกพิราบ','ลิง','กบ','เหยี่ยว','นาค','เต่า','ไก่','ปลาไหล','ปลาใหญ่','กุ้ง','งู','แมงมุม','กวาง','แพะ','อีเห็น','ตัวนิ่ม','เม่น','ปู','นกอินทรี'];
+const AEMO=['🐟','🐚','🪿','🦚','🦁','🐅','🐖','🐇','🐃','🦦','🐕','🐎','🐘','🐈','🐀','🐝','🦩','🐆','🦋','🐛','🐦','🕊️','🐒','🐸','🪶','🐉','🐢','🐓','🪱','🐋','🦐','🐍','🕷️','🦌','🐐','🦡','🦎','🦔','🦀','🦅'];
+/* 40 animals: 01-40 in order, 41-80 and 81-99/00 repeat the cycle (00 = 40) */
+const aIdx=n2=>(+String(n2).slice(-2)+39)%40;
+const animal=n2=>({k:aIdx(n2)+1,name:ANIMALS[aIdx(n2)],e:AEMO[aIdx(n2)]});
+const aNums=k=>[k,k+40,k+80].map(x=>x===120?0:x).filter(x=>x<=99||x===0).map(x=>String(x%100).padStart(2,'0'));
+const aTag=n2=>{const a=animal(n2);return `<span class="an" title="นามสัตว์เลข ${a.k}">${a.e} ${esc(a.name)}</span>`};
+const PAY_LA={2:60,3:500,4:5000,5:40000,6:400000};
+const SHOP_DEFAULT={la:'https://apps.apple.com/app/insee-hub/id6443790455'};
+const curOf=id=>(LOTTOS.find(l=>l.id===id)||{}).cur||'บาท',amtOf=id=>(LOTTOS.find(l=>l.id===id)||{}).amt||STAKE;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const thd=s=>new Date(s+'T12:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short',year:'2-digit'});
+const p2=n=>String(n).padStart(2,'0'),fmt=n=>Math.round(n).toLocaleString('th-TH');
+const okRow=r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&/^\d{3,6}$/.test(r.main)&&/^\d{2}$/.test(r.bot2);
+const store={};
+for(const l in SEED)for(const a of SEED[l]){const d='20'+a[0].slice(0,2)+'-'+a[0].slice(2,4)+'-'+a[0].slice(4);store[l+'|'+d]={l,d,main:a[1],bot2:a[2],f3:typeof a[3]==='string'?a[3].split(','):null,b3:typeof a[4]==='string'?a[4].split(','):null,v1:a[3]===1}}
+let manual=ls.get('manual',[]);const addRow=(r,v1)=>{store[r.l+'|'+r.d]={l:r.l,d:r.d,main:r.main,bot2:r.bot2,f3:Array.isArray(r.f3)?r.f3.map(String):null,b3:Array.isArray(r.b3)?r.b3.map(String):null,v1:!!v1}};
+manual.forEach(r=>{if(okRow(r))addRow(r,true)});
+let cacheRows={};const anCache={};
+function rowsOf(id){if(cacheRows[id])return cacheRows[id];return cacheRows[id]=Object.values(store).filter(r=>r.l===id).sort((a,b)=>a.d.localeCompare(b.d))}
+function an(id){const rows=rowsOf(id),key=rows.length+'|'+(rows.at(-1)||{}).d+(rows.at(-1)||{}).main;if(anCache[id]&&anCache[id].key===key)return anCache[id].A;const A=LB.analyzeAll(rows);anCache[id]={key,A};return A}
+const top3=r=>r.main.slice(-3),top2=r=>r.main.slice(-2);
+const passed=(d,l)=>{const[h,m]=l.time.split(':');const t=new Date(d);t.setHours(+h,+m,0,0);return new Date()>=t};
+function nextDraw(l){const now=new Date();if(l.fixed){const lastD=(rowsOf(l.id).at(-1)||{}).d||'';for(const f of l.fixed){if(f<=lastD)continue;const x=new Date(f+'T00:00:00');const[h,m]=l.time.split(':');x.setHours(+h,+m);if(x>now)return x}}
+  for(let k=0;k<40;k++){const x=new Date();x.setDate(now.getDate()+k);if(l.sch(x)&&(k>0||!passed(x,l))){const[h,m]=l.time.split(':');x.setHours(+h,+m,0,0);return x}}}
+let cur=LOTTOS[0],series='bot2',cart=ls.get('cart',[]),localLinks=ls.get('links',{}),sharedLinks={},orders=ls.get('orders',[]),ordersRef=null,shopRef=null,hFilter='all',luckMode='';
+const links=new Proxy({},{get:(t,k)=>localLinks[k]||sharedLinks[k]||SHOP_DEFAULT[k]||''});
+let wallet={deposits:[]},walletRef=null,liveOK=false,lastUpd=null,tgText='';
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)};
+const pc=(x,d=1)=>x.toFixed(d)+'%';
+function chips(){$('#chips').innerHTML=LOTTOS.map(l=>{const n=rowsOf(l.id).length;return `<button class="chip ${l.id===cur.id?'on':''}" data-id="${l.id}">${esc(l.name)}<small>${n?n+' งวด':'รอผล'}</small></button>`}).join('')}
+function addBtn(type,n,lbl){return `<button class="add" data-type="${esc(type)}" data-num="${esc(n)}">${lbl||'+ ใส่โพย'}</button>`}
+const lblMain=id=>id==='th'?'รางวัลที่ 1':id==='la'?'รางวัลเลข 6 ตัว':'เลข 4 ตัว';
+const chk=ok=>ok?'<span class="hit">ถูก</span>':'<span class="miss">ไม่ถูก</span>';
+function boardHTML(l,rows){const last=rows.at(-1),nd=nextDraw(l);
+  return `<div class="row" style="justify-content:space-between"><h1>${esc(l.name)}</h1><span class="badge y">ผลจริง</span></div>
+   <div class="lbl" style="margin-top:6px">ผลงวด ${esc(thd(last.d))} · ${lblMain(l.id)}</div>
+   <div class="balls">${[...last.main].map(c=>`<div class="ball">${esc(c)}</div>`).join('')}</div>
+   <div class="subs">${l.id==='la'?`<div>${esc(last.main.slice(-4))}<span>4 ตัวท้าย</span></div>`:''}<div>${esc(top3(last))}<span>3 ตัวบน</span></div><div>${esc(top2(last))}<span>2 ตัวบน</span></div><div>${esc(last.bot2)}<span>2 ตัวล่าง</span></div><div class="anbig">${animal(top2(last)).e} ${esc(animal(top2(last)).name)}<span>นามสัตว์ (${animal(top2(last)).k})</span></div>${last.f3?`<div>${esc(last.f3.join(' '))}<span>เลขหน้า 3 ตัว</span></div><div>${esc(last.b3.join(' '))}<span>เลขท้าย 3 ตัว</span></div>`:''}</div>
+   <div style="margin-top:18px;position:relative;z-index:1"><div class="lbl">งวดถัดไป ${esc(thd(iso(nd)))} เวลา ${esc(l.time)} น.${l.id==='la'?' (ปิดรับ 20:00 น. · งดวันหยุดลาว)':''}</div><div class="pr" id="cd" style="font-size:24px;font-weight:700"></div></div>
+   <div class="small" style="color:#fff;opacity:.85;margin-top:8px;position:relative;z-index:1">ผลจริง ${rows.length} งวด · แหล่งที่ตรวจ: ${esc(l.src)}</div>`}
+function renderHome(){
+  const rows=rowsOf(cur.id),nd=nextDraw(cur);
+  if(!rows.length){$('#board').innerHTML=`<h1>${esc(cur.name)}</h1><p style="opacity:.9">ยังไม่มีผลจริงของหวยนี้ ระบบจะเก็บผลหลังออกรางวัล</p><div class="lbl" style="margin-top:14px">งวดถัดไป ${esc(thd(iso(nd)))} ${esc(cur.time)} น.</div><div class="pr" id="cd" style="font-size:24px;font-weight:700"></div>`}
+  else $('#board').innerHTML=boardHTML(cur,rows);
+  const A=an(cur.id);
+  if(!A){$('#todayPicks').innerHTML=`<h2>บอทแนะนำงวดนี้</h2><p class="mute">มีผลจริง ${rows.length} งวด บอทต้องมีอย่างน้อย ${MINH+1} งวดจึงจะวิเคราะห์ ระบบกำลังเก็บผลเพิ่ม</p>`;$('#kpis').innerHTML='';$('#tgPre').textContent='';tgText='';renderAll();tick();return}
+  const N=A.next,sh=shares(N.b),mx=N.b[0].s,lastP=A.log.at(-1);
+  $('#todayPicks').innerHTML=`<h2>บอทแนะนำงวด ${esc(thd(iso(nd)))}</h2>
+   <p class="small" style="margin:4px 0 8px">นับคะแนนจาก ${FORMULAS.length-1} สูตรยอดนิยม ทดสอบกับผลจริง ${rows.length} งวด · <a href="#formulas">ดูทุกสูตร</a></p>
+   <p class="small" style="margin:6px 0 4px">เลขเด่นวิ่ง</p><div class="balls">${N.dg.map(x=>`<div class="ball w s">${x.d}</div>`).join('')}</div>
+   <p class="small" style="margin:4px 0 0">เหตุผล: ${N.dg.map(x=>`${x.d} โผล่ ${x.c} ครั้ง`).join(', ')} ในเลขที่ออก ${N.dW} งวดล่าสุด</p>
+   <p class="small" style="margin:14px 0 2px"><b>2 ตัวล่าง</b> · ดาว = คะแนนรวมจากสูตร · % = แนะนำแบ่งเงิน</p>${N.b.map((x,i)=>`<div class="pick" style="flex-wrap:wrap"><div class="n">${x.n}</div><div style="flex:1;min-width:150px"><div class="row" style="gap:10px"><span class="stars">${stars(x.s,mx)}</span><b class="pr">${sh[i]}%</b>${aTag(x.n)}</div><div class="why">${esc(why2(x))}</div></div>${addBtn('2 ตัวล่าง',x.n)}</div>`).join('')}
+   <p class="small" style="margin:14px 0 2px"><b>2 ตัวบน</b></p>${N.t.map(x=>`<div class="pick" style="flex-wrap:wrap"><div class="n" style="font-size:22px">${x.n}</div><div style="flex:1;min-width:150px"><span class="stars">${stars(x.s,N.t[0].s)}</span> ${aTag(x.n)}<div class="why">${esc(why2(x))}</div></div>${addBtn('2 ตัวบน',x.n)}</div>`).join('')}
+   <p class="small" style="margin:14px 0 2px"><b>3 ตัวบน</b></p>${N.h.map(x=>`<div class="pick" style="flex-wrap:wrap"><div class="n" style="font-size:22px">${x.n}</div><div style="flex:1;min-width:150px"><div class="why">${esc(why3(x,N.hW))}</div></div>${addBtn('3 ตัวบน',x.n)}</div>`).join('')}
+   <button class="btn g" id="addAll" style="margin-top:14px;width:100%">ใส่ชุดแนะนำทั้งหมดลงโพย</button>
+   ${lastP?`<div class="note" style="margin-top:14px"><b>งวดล่าสุด ${esc(thd(lastP.r.d))}</b> ออก ${esc(lastP.r.main)} (3 ตัวบน ${esc(top3(lastP.r))} · 2 ตัวบน ${esc(top2(lastP.r))} · 2 ตัวล่าง ${esc(lastP.r.bot2)})<br>บอททาย 2 ตัวล่าง ${lastP.b.join(' ')} ${chk(lastP.hb)} · 2 ตัวบน ${lastP.t.join(' ')} ${chk(lastP.ht)} · 3 ตัวบน ${lastP.h.join(' ')} ${chk(lastP.hh)} <a href="#track">ดูทุกงวด</a></div>`:''}`;
+  const k=[acc(A.log,'any',1),acc(A.log,'any',30),acc(A.log,'any',100),acc(A.log,'any',0)],lab=['งวดล่าสุด','30 งวด','100 งวด','ทั้งหมด'];
+  $('#kpis').innerHTML=k.map((x,i)=>x?`<a class="card kpi" href="#track" style="color:inherit;text-decoration:none"><div class="k">บอทแม่น ${lab[i]}</div><div class="v ${x.p>=base.any?'pos':'neg'}">${x.p.toFixed(0)}%</div><div class="d mute">ถูก ${x.h} จาก ${x.n} งวด · สุ่มเฉยๆ ได้ราว ${base.any.toFixed(0)}%</div></a>`:'').join('');
+  tgText=LB.message(cur.name,rows,thd(iso(nd)),LINK);$('#tgPre').textContent=tgText;
+  $('#addAll').onclick=()=>{N.b.forEach(x=>addCart('2 ตัวล่าง',x.n,1));N.t.forEach(x=>addCart('2 ตัวบน',x.n,1));N.h.forEach(x=>addCart('3 ตัวบน',x.n,1));toast('ใส่ชุดแนะนำลงโพยแล้ว')};
+  renderAll();tick();
+}
+function renderAll(){$('#allLatest').innerHTML=LOTTOS.map(l=>{const r=rowsOf(l.id).at(-1);return `<button class="card chip" data-id="${l.id}" style="text-align:left;border-radius:18px;padding:18px"><div class="row" style="justify-content:space-between"><h3>${esc(l.name)}</h3><span class="small">${r?esc(thd(r.d)):'รอผลงวดแรก'}</span></div>
+   ${r?`<div class="num" style="font-size:15px;margin-top:6px;letter-spacing:.12em">${esc(r.main)}</div><div class="row" style="margin-top:6px;gap:22px"><div><div class="num" style="font-size:24px;color:var(--red2)">${esc(top3(r))}</div><div class="small">3 ตัวบน</div></div><div><div class="num" style="font-size:24px">${esc(top2(r))}</div><div class="small">2 ตัวบน</div></div><div><div class="num" style="font-size:24px">${esc(r.bot2)}</div><div class="small">2 ตัวล่าง</div></div></div><div style="margin-top:8px">${aTag(top2(r))}</div>`:`<p class="small" style="margin:10px 0 0">ออก ${esc(l.when)} ${esc(l.time)} น.</p>`}</button>`}).join('')}
+function tick(){const el=$('#cd');if(!el)return;let s=Math.max(0,(nextDraw(cur)-new Date())/1000|0);const d=s/86400|0;s%=86400;el.textContent=s||d?`อีก ${d?d+' วัน ':''}${p2(s/3600|0)}:${p2((s%3600)/60|0)}:${p2(s%60)}`:'กำลังออกรางวัล รอผลสักครู่'}
+setInterval(tick,1000);
+const bestOf=S=>S.stats.filter(x=>x.id!=='random'&&x.all.n>=20).sort((a,b)=>b.lift-a.lift)[0];
+function renderMenu(){
+  $('#menuGrid').innerHTML=LOTTOS.map(l=>{const rows=rowsOf(l.id),A=an(l.id),nd=nextDraw(l),today=iso(nd)===iso(new Date());
+    const head=`<div class="row" style="justify-content:space-between"><h3>${esc(l.name)}</h3><span class="tag ${today?'on':''}">${today?'ออกวันนี้':'งวด'} ${esc(thd(iso(nd)))} ${esc(l.time)} น.</span></div>`;
+    if(!A)return `<div class="card">${head}<p class="mute">มีผลจริง ${rows.length} งวด ต้องมีอย่างน้อย ${MINH+1} งวดก่อนบอทจะแนะนำ</p></div>`;
+    const N=A.next,bb=bestOf(A.B),bt=bestOf(A.T),a30=acc(A.log,'any',30);
+    return `<div class="card">${head}
+     <div class="mrow"><span class="small">2 ตัวล่าง</span><div class="nums">${N.b.map(x=>`<b>${x.n}</b>`).join('')}</div></div>
+     <div class="mrow"><span class="small">2 ตัวบน</span><div class="nums">${N.t.map(x=>`<b>${x.n}</b>`).join('')}</div></div>
+     <div class="mrow"><span class="small">3 ตัวบน</span><div class="nums">${N.h.map(x=>`<b>${x.n}</b>`).join('')}</div></div>
+     <div class="mrow"><span class="small">เด่นวิ่ง</span><div class="nums">${N.dg.map(x=>`<b>${x.d}</b>`).join('')}</div></div>
+     <p class="small" style="margin:10px 0 0">สูตรผลงานดีสุด: 2 ตัวล่าง <b>${esc(bb.name)}</b> → ${bb.next.slice(0,6).join(' ')}${bb.next.length>6?' …':''} (ถูก ${pc(bb.rate)} สุ่ม ${pc(bb.expRate)}) · 2 ตัวบน <b>${esc(bt.name)}</b> → ${bt.next.slice(0,6).join(' ')}${bt.next.length>6?' …':''} (ถูก ${pc(bt.rate)} สุ่ม ${pc(bt.expRate)})</p>
+     <p class="small" style="margin:6px 0 10px">บอทแม่น 30 งวดล่าสุด ${a30?a30.p.toFixed(0)+'% ('+a30.h+'/'+a30.n+')':'-'} · ถ้าสุ่ม ราว ${base.any.toFixed(0)}%</p>
+     <div class="row"><button class="btn o" data-go="${l.id}">ดูเหตุผล</button><button class="btn o" data-gof="${l.id}">ดูทุกสูตร</button><button class="btn g" data-addset="${l.id}">ใส่โพยทั้งชุด</button></div></div>`}).join('')}
+function renderFormulas(){
+  const rows=rowsOf(cur.id),A=an(cur.id);$('#fTitle').textContent='สูตรหวย · '+cur.name;
+  document.querySelectorAll('#fSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===series));
+  if(!A){$('#fSub').textContent='';$('#fNote').textContent=`มีผลจริง ${rows.length} งวด ต้องมีอย่างน้อย ${MINH+1} งวด`;$('#fTable').innerHTML='';return}
+  const S=series==='bot2'?A.B:A.T,lbl=series==='bot2'?'2 ตัวล่าง':'2 ตัวบน',nd=nextDraw(cur);
+  $('#fSub').textContent=`${S.stats.length} สูตร · ทดสอบกับผลจริง ${S.steps} งวด (${thd(rows[MINH].d)} – ${thd(rows.at(-1).d)}) · เลขสำหรับงวด ${thd(iso(nd))}`;
+  const st=S.stats.slice().sort((a,b)=>b.lift-a.lift),good=st.filter(s=>s.id!=='random'&&verdict(s).c==='pos');
+  $('#fNote').innerHTML=good.length?`สูตรที่ทำได้ดีกว่าสุ่มใน ${lbl}: <b>${good.map(s=>esc(s.name)).join(', ')}</b> — แต่เพราะทดสอบพร้อมกันหลายสูตร บางสูตรจะดูดีโดยบังเอิญได้ ใช้เป็นแนวทาง ไม่ใช่การันตี`:`ใน ${lbl} ยังไม่มีสูตรไหนทำได้ดีกว่าการสุ่มอย่างชัดเจน ทุกสูตรอยู่ในช่วงที่โชคอธิบายได้`;
+  $('#fTable').innerHTML=`<thead><tr><th>สูตร</th><th>เลขงวดนี้</th><th class="r">จำนวนเลข</th><th class="r">ถูกทั้งหมด</th><th class="r">30 งวด</th><th class="r">สุ่มได้</th><th class="r">เทียบสุ่ม</th><th>ผลทดสอบ</th><th class="r">ถ้าซื้อเลขละ 10฿</th><th></th></tr></thead><tbody>${st.map(s=>{const v=verdict(s),pl=s.pl*10;
+    return `<tr class="${s.id==='bot'?'botrow':''}"><td><b>${esc(s.name)}</b><div class="why">${esc(s.desc)}</div></td><td class="num" style="font-size:15px;white-space:normal">${s.next.slice(0,10).join(' ')}${s.next.length>10?' …':''}</td><td class="r">${s.next.length}</td><td class="r">${pc(s.rate)}<div class="why">${s.all.h}/${s.all.n}</div></td><td class="r">${s.r30.n?pc(s.r30.h/s.r30.n*100,0):'-'}</td><td class="r">${pc(s.expRate)}</td><td class="r"><b>${s.lift.toFixed(2)}×</b></td><td><span class="${v.c}">${v.t}</span></td><td class="r ${pl>=0?'pos':'neg'}">${pl>=0?'+':''}${fmt(pl)}</td><td class="r">${s.next.length<=10?`<button class="add" data-many="${esc(s.next.join(','))}" data-type="${lbl}">+ ใส่โพย</button>`:''}</td></tr>`}).join('')}</tbody>`;
+}
+function renderTrack(){
+  const rows=rowsOf(cur.id),t=$('#trType').value,tl={any:'ถูกอย่างน้อย 1 อย่าง',b:'2 ตัวล่าง',t:'2 ตัวบน',h:'3 ตัวบน'}[t],A=an(cur.id);
+  $('#trTitle').textContent='ผลงานบอท · '+cur.name;
+  if(!A){$('#trK').innerHTML=`<p class="mute">มีผลจริง ${rows.length} งวด บอทต้องมีอย่างน้อย ${MINH+1} งวดจึงจะเริ่มบันทึกผลงาน</p>`;$('#trTable').innerHTML='';trData=null;drawTr();renderTrAll();return}
+  const lab=['งวดล่าสุด','30 งวด','100 งวด','ทั้งหมด'];
+  $('#trK').innerHTML=[1,30,100,0].map((n,i)=>{const x=acc(A.log,t,n);return `<div class="card kpi"><div class="k">แม่น ${lab[i]} · ${tl}</div><div class="v ${x.p>=base[t]?'pos':'neg'}">${x.p.toFixed(x.p<10&&x.p>0?1:0)}%</div><div class="d mute">ถูก ${x.h}/${x.n} งวด · สุ่มเฉยๆ ${base[t].toFixed(base[t]<1?1:0)}%</div></div>`}).join('');
+  let run=0;const rr=A.log.map((x,i)=>{run+=hitOf(x,t)?1:0;return run/(i+1)*100});
+  const L=A.log.slice(-200);const off=A.log.length-L.length;
+  $('#trTable').innerHTML=`<thead><tr><th>งวด</th><th>ผลออก</th><th>บอททาย 2 ตัวล่าง</th><th>บอททาย 2 ตัวบน</th><th>บอททาย 3 ตัวบน</th><th class="r">แม่นสะสม</th></tr></thead><tbody>${L.map((x,i)=>({x,i:i+off})).reverse().map(({x,i})=>`<tr><td>${esc(thd(x.r.d))}</td><td class="num" style="font-size:15px">${esc(x.r.main)}<div class="why">3บน ${esc(top3(x.r))} · ล่าง ${esc(x.r.bot2)}</div></td><td>${x.b.map(n=>n===x.r.bot2?`<b class="pos">${n}</b>`:n).join(' ')} ${chk(x.hb)}</td><td>${x.t.map(n=>n===top2(x.r)?`<b class="pos">${n}</b>`:n).join(' ')} ${chk(x.ht)}</td><td>${x.h.join(' ')} ${chk(x.hh)}</td><td class="r">${rr[i].toFixed(0)}%</td></tr>`).join('')}</tbody>`;
+  trData={rr,base:base[t],dates:A.log.map(x=>x.r.d)};$('#trChartNote').textContent=`เส้นแดง = ความแม่นสะสมของบอท (${tl}) · เส้นประทอง = การสุ่มเฉยๆ ${base[t].toFixed(base[t]<1?1:0)}%`;drawTr();renderTrAll();
+}
+function renderTrAll(){
+  $('#trAll').innerHTML=`<thead><tr><th>หวย</th><th class="r">งวดที่ทดสอบ</th><th class="r">2 ตัวล่าง</th><th class="r">2 ตัวบน</th><th class="r">3 ตัวบน</th><th class="r">ถูกอย่างน้อย 1</th><th class="r">กำไร/ขาดทุน</th></tr></thead><tbody>${LOTTOS.map(l=>{const n=rowsOf(l.id).length,A=an(l.id);if(!A)return `<tr><td>${esc(l.name)}</td><td class="r">${n} งวด</td><td class="r mute" colspan="5">ยังเก็บผลไม่ถึง ${MINH+1} งวด</td></tr>`;const f=x=>x.p.toFixed(1)+'%',pl=plOf(A.log);return `<tr><td><a href="#track" data-id="${l.id}">${esc(l.name)}</a></td><td class="r">${A.log.length}</td><td class="r">${f(acc(A.log,'b',0))}</td><td class="r">${f(acc(A.log,'t',0))}</td><td class="r">${f(acc(A.log,'h',0))}</td><td class="r">${f(acc(A.log,'any',0))}</td><td class="r ${pl>=0?'pos':'neg'}">${pl>=0?'+':''}${fmt(pl)}</td></tr>`}).join('')}<tr><td class="small" colspan="7">ถ้าสุ่มเลขเฉยๆ: 2 ตัวล่าง 5% · 2 ตัวบน 5% · 3 ตัวบน 0.3% · ถูกอย่างน้อย 1 อย่าง ราว ${base.any.toFixed(0)}% · กำไร/ขาดทุนคิดเลขละ ${STAKE} บาท อัตราจ่ายสมมติ 2 ตัว ×90 3 ตัว ×900</td></tr></tbody>`}
+let trData=null;const trSvg=$('#trChart');
+function drawTr(){const W=trSvg.clientWidth,H=trSvg.clientHeight;if(!W||!trData||trData.rr.length<2){trSvg.innerHTML='';return}const v=trData.rr,mx=Math.max(12,...v.slice(10),trData.base)*1.1,p={l:40,r:12,t:12,b:24},
+  x=i=>p.l+i/(v.length-1)*(W-p.l-p.r),y=q=>p.t+(1-Math.min(q,mx)/mx)*(H-p.t-p.b),tk=[0,mx/2,mx].map(Math.round);
+  trSvg.innerHTML=tk.map(t=>`<line x1="${p.l}" x2="${W-p.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${p.l-6}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${t}%</text>`).join('')+
+  `<line x1="${p.l}" x2="${W-p.r}" y1="${y(trData.base)}" y2="${y(trData.base)}" stroke="var(--gold)" stroke-width="2" stroke-dasharray="6 5"/>`+
+  `<path d="${v.map((q,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(q).toFixed(1)}`).join('')}" fill="none" stroke="var(--red)" stroke-width="2.5"/><circle cx="${x(v.length-1)}" cy="${y(v.at(-1))}" r="5" fill="var(--red)"/>`+
+  `<text x="${p.l}" y="${H-6}" font-size="12" fill="var(--mute)">${esc(thd(trData.dates[0]))}</text><text x="${W-p.r}" y="${H-6}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(thd(trData.dates.at(-1)))}</text>`}
+new ResizeObserver(drawTr).observe(trSvg);
+function renderResults(){
+  const rows=rowsOf(cur.id),lim=+$('#resLimit').value,q=$('#findNum').value.trim();$('#resTitle').textContent='ผลย้อนหลัง '+cur.name;
+  let list=rows.slice(-lim).reverse();
+  if(/^\d{2,3}$/.test(q)){list=rows.filter(r=>q.length===3?top3(r)===q:(r.bot2===q||top2(r)===q)).reverse();
+    $('#findInfo').textContent=list.length?`เลข ${q} ออกทั้งหมด ${list.length} ครั้ง ล่าสุด ${thd(list[0].d)}`:`เลข ${q} ยังไม่เคยออกใน ${rows.length} งวดที่มี`}
+  else $('#findInfo').textContent=rows.length?`ผลจริง ${rows.length} งวด (${thd(rows[0].d)} – ${thd(rows.at(-1).d)}) · ตรวจจาก ${cur.src}`:'ยังไม่มีผล ระบบกำลังเก็บข้อมูล';
+  $('#resTable').innerHTML=`<thead><tr><th>งวด</th><th>${lblMain(cur.id)}</th><th class="r">3 ตัวบน</th><th class="r">2 ตัวบน</th><th class="r">2 ตัวล่าง</th><th>นามสัตว์</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(thd(r.d))}${r.v1?' <span class="tag">ตรวจ 1 แหล่ง</span>':''}</td><td class="num">${esc(r.main)}</td><td class="r num" style="color:var(--red2)">${esc(top3(r))}</td><td class="r num">${esc(top2(r))}</td><td class="r num">${esc(r.bot2)}</td><td>${aTag(top2(r))}</td></tr>`).join('')}</tbody>`;
+  const rec=rows.slice(-90),f=Array(100).fill(0);rec.forEach(r=>f[+r.bot2]++);const mx=Math.max(1,...f);$('#heatW').textContent=rec.length;
+  $('#heat').innerHTML=f.map((c,n)=>{const t=c/mx;return `<div title="${p2(n)}: ${c} ครั้ง" style="background:color-mix(in srgb,var(--red) ${Math.round(t*100)}%,var(--card));color:${t>.5?'#fff':'var(--ink)'};border:1px solid var(--line)">${p2(n)}<span>${c}</span></div>`}).join('');
+  if(!rows.length){$('#hot').textContent='—';$('#cold').textContent='—';return}
+  const last=Array(100).fill(null);rows.forEach((r,i)=>last[+r.bot2]=rows.length-1-i);
+  $('#hot').innerHTML=f.map((c,n)=>({n:p2(n),c})).sort((a,b)=>b.c-a.c).slice(0,6).map(x=>`<span class="num">${x.n}</span> <span class="small">${x.c} ครั้ง</span>`).join('<br>');
+  $('#cold').innerHTML=last.map((g,n)=>({n:p2(n),g})).sort((a,b)=>(b.g??1e9)-(a.g??1e9)).slice(0,6).map(x=>`<span class="num">${x.n}</span> <span class="small">${x.g==null?'ยังไม่เคยออก':x.g+' งวด'}</span>`).join('<br>');
+}
+const depTotal=()=>wallet.deposits.reduce((s,x)=>s+(+x.amt||0),0);
+let chartData=[];const svg=$('#chart');
+function renderDemo(){
+  const A=an(cur.id),N=+$('#demoN').value,L=A?A.log.slice(-N):[],pl=plOf(L),dep=depTotal(),bal=START+dep+pl,n=L.length||1;
+  $('#walletBal').textContent=fmt(bal)+' บาท';$('#walletBal').className='pr '+(bal>=START+dep?'pos':'neg');
+  $('#walletSub').textContent=`ทุนตั้งต้น ${fmt(START)} + เติมเงิน ${fmt(dep)} ${pl>=0?'+':'−'} ผลของบอท ${fmt(Math.abs(pl))} บาท (${cur.name}, ${L.length} งวด)`;
+  $('#walletWhere').textContent=walletRef?'บันทึกในบัญชีของคุณ':'บันทึกในเบราว์เซอร์นี้';
+  $('#depList').innerHTML=wallet.deposits.length?'ประวัติเติมเงิน: '+wallet.deposits.slice(-5).reverse().map(x=>`${fmt(x.amt)} บาท (${esc(new Date(x.at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))})`).join(' · '):'ยังไม่เคยเติมเงิน';
+  $('#demoK').innerHTML=[[pc(L.filter(x=>x.hb).length/n*100),'ถูก 2 ตัวล่าง (สุ่ม 5%)'],[pc(L.filter(x=>x.ht).length/n*100),'ถูก 2 ตัวบน (สุ่ม 5%)'],[pc(L.filter(x=>x.hh).length/n*100),'ถูก 3 ตัวบน (สุ่ม 0.3%)'],[L.length+' งวด','ทดสอบกับผลจริง']].map(k=>`<div class="card kpi"><div class="k">${k[1]}</div><div class="v">${k[0]}</div></div>`).join('');
+  $('#demoRule').textContent=`กติกา: ทุกงวดซื้อ 2 ตัวล่าง 5 เลข, 2 ตัวบน 5 เลข, 3 ตัวบน 3 เลข เลขละ ${STAKE} บาท จ่าย 2 ตัว ×${RATE.two} และ 3 ตัว ×${RATE.three} (อัตราจ่ายสมมติ)`;
+  $('#demoTable').innerHTML=L.length?`<thead><tr><th>งวด</th><th>ผล 3บน/2ล่าง</th><th>บอทเลือก 2 ตัวล่าง</th><th>บอทเลือก 2 ตัวบน</th><th class="r">ได้-เสีย</th></tr></thead><tbody>${L.slice().reverse().map(x=>{const w=(x.hb?STAKE*RATE.two:0)+(x.ht?STAKE*RATE.two:0)+(x.hh?STAKE*RATE.three:0)-STAKE*13;return `<tr><td>${esc(thd(x.r.d))}</td><td class="num">${esc(top3(x.r))} / ${esc(x.r.bot2)}</td><td>${x.b.join(' ')} ${x.hb?'<span class="hit">ถูก</span>':''}</td><td>${x.t.join(' ')} ${x.ht?'<span class="hit">ถูก</span>':''}${x.hh?' <span class="hit">3 ตัวถูก</span>':''}</td><td class="r ${w>=0?'pos':'neg'}">${w>0?'+':''}${fmt(w)}</td></tr>`}).join('')}</tbody>`:`<tr><td class="mute">ต้องมีผลจริงอย่างน้อย ${MINH+1} งวดจึงจะเริ่มเล่นเดโมได้</td></tr>`;
+  const deps=wallet.deposits.map(x=>({t:x.at.slice(0,10),a:+x.amt})).sort((a,b)=>a.t.localeCompare(b.t));
+  let k=0,b=START;const s=[{v:b,dep:false}];
+  L.forEach(x=>{let dp=false;while(k<deps.length&&deps[k].t<=x.r.d){b+=deps[k++].a;dp=true}b+=(x.hb?STAKE*RATE.two:0)+(x.ht?STAKE*RATE.two:0)+(x.hh?STAKE*RATE.three:0)-STAKE*13;s.push({v:b,dep:dp})});
+  let dp=false;while(k<deps.length){b+=deps[k++].a;dp=true}if(dp)s.push({v:b,dep:true});
+  chartData=s;draw();
+}
+function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||chartData.length<2){svg.innerHTML='';return}const v=chartData.map(x=>x.v),p={l:W<520?50:70,r:12,t:14,b:26},mn=Math.min(...v)*0.98,mx=Math.max(...v)*1.02,
+  x=i=>p.l+i/(v.length-1)*(W-p.l-p.r),y=q=>p.t+(1-(q-mn)/(mx-mn||1))*(H-p.t-p.b),ticks=[mn,(mn+mx)/2,mx];
+  svg.innerHTML=ticks.map(t=>`<line x1="${p.l}" x2="${W-p.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${p.l-8}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt(t)}</text>`).join('')+
+  `<path d="${v.map((q,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(q).toFixed(1)}`).join('')}" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/>`+
+  chartData.map((c,i)=>c.dep?`<circle cx="${x(i)}" cy="${y(c.v)}" r="6" fill="var(--gold)" stroke="var(--card)" stroke-width="2"/>`:'').join('')+
+  `<circle cx="${x(v.length-1)}" cy="${y(v.at(-1))}" r="5" fill="var(--red)"/><text x="${p.l}" y="${H-6}" font-size="12" fill="var(--mute)">เริ่ม</text><text x="${W-p.r}" y="${H-6}" text-anchor="end" font-size="12" fill="var(--mute)">ล่าสุด · จุดทอง = เติมเงิน</text>`}
+new ResizeObserver(draw).observe(svg);
+async function deposit(amt){amt=Math.round(+amt);if(!(amt>=100&&amt<=10000000))return toast('ใส่จำนวน 100 ถึง 10,000,000 บาท');
+  const next={deposits:[...wallet.deposits,{amt,at:new Date().toISOString()}].slice(-200)};
+  if(walletRef){try{await walletRef.set(next)}catch(e){walletRef=null;toast('บันทึกออนไลน์ไม่ได้ เก็บในเบราว์เซอร์แทน')}}
+  wallet=next;ls.set('wallet',wallet);toast(`เติมเงิน ${fmt(amt)} บาทแล้ว`);renderDemo()}
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-dep]');if(b)deposit(b.dataset.dep)});
+$('#depForm').addEventListener('submit',e=>{e.preventDefault();deposit($('#depAmt').value);$('#depAmt').value=''});
+$('#resetWallet').onclick=()=>$('#resetAsk').hidden=false;$('#resetNo').onclick=()=>$('#resetAsk').hidden=true;
+$('#resetYes').onclick=async()=>{const next={deposits:[]};if(walletRef){try{await walletRef.set(next)}catch(e){}}wallet=next;ls.set('wallet',wallet);$('#resetAsk').hidden=true;toast('ล้างบัญชีเดโมแล้ว');renderDemo()};
+function addCart(type,num,silent,lid,amt){lid=lid||cur.id;amt=+amt||amtOf(lid);if(lid==='la'&&type==='2 ตัวบน')type='เลข 2 ตัว';if(lid==='la'&&type==='3 ตัวบน')type='เลข 3 ตัว';const ex=cart.find(c=>c.l===lid&&c.type===type&&c.num===num);if(ex)ex.amt+=amt;else cart.push({l:lid,type,num,amt});saveCart();if(!silent)toast(`ใส่ ${type} ${num} ลงโพยแล้ว`)}
+function saveCart(){ls.set('cart',cart);$('#cartN').textContent=cart.length;renderCart();if(view()==='buy')renderBuyList()}
+const lname=id=>(LOTTOS.find(l=>l.id===id)||{name:id}).name;
+function renderCart(){$('#cartList').innerHTML=cart.length?cart.map((c,i)=>`<div class="ci"><div><b class="num" style="color:var(--red2)">${esc(c.num)}</b> <span>${esc(c.type)}</span><div class="small">${esc(lname(c.l))} · ${aTag(c.num.slice(-2))}</div></div><input type="number" min="1" value="${+c.amt}" data-i="${i}" aria-label="จำนวนเงิน"><button class="x" data-del="${i}" aria-label="ลบ">×</button></div>`).join(''):'<p class="mute">ยังไม่มีเลขในโพย กด “ใส่โพย” จากเลขแนะนำได้เลย</p>';
+  $('#cartSum').textContent=sumText(cart)}
+function sumText(items){const by={};items.forEach(c=>{const k=curOf(c.l);by[k]=(by[k]||0)+(+c.amt||0)});const t=Object.entries(by).map(([k,v])=>fmt(v)+' '+k).join(' + ');return t||'0'}
+const itemsText=items=>items.map(c=>`${lname(c.l)} | ${c.type} ${c.num} (${animal(c.num.slice(-2)).name}) = ${fmt(c.amt)} ${curOf(c.l)}`).join('\n')+`\nรวม ${sumText(items)}`;
+const cartText=()=>itemsText(cart);
+
+/* ---------- buy page ---------- */
+const closeAt=l=>{const d=nextDraw(l);return new Date(d.getTime()-30*60000)};
+const rnd=n=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}};
+const LUCK=[
+ ['bot','🎯','เลขเด็ดบอท'],['animal','🐍','สุ่มตามนามสัตว์'],['incense','🕯️','จุดธูปขอเลข'],
+ ['dream','💭','ทำนายฝัน'],['birth','🎂','เลขวันเกิด'],['spin','🎡','สุ่มวัดดวง'],
+ ['plate','🚗','ทะเบียนรถ / เบอร์โทร'],['perm','🔀','กลับเลข / สลับเลข'],['stat','📊','เลขออกบ่อย'],
+ ['old','🔁','นำเลขเก่า'],['past','📅','เลขที่เคยออก'],['formula','🧪','สูตรแม่นสุด']];
+const DREAM={'หมา':['สุนัข'],'สิงห์':['สิงโต'],'พญานาค':['นาค'],'มังกร':['นาค'],'แมว':['แมวบ้าน','แมวป่า'],'ปลา':['ปลาเล็ก','ปลาใหญ่'],'นก':['นกยูง','นกกระยาง','นกนางแอ่น','นกพิราบ','นกอินทรี'],'ไหล':['ปลาไหล'],'เม่น':['เม่น'],'นิ่ม':['ตัวนิ่ม'],'ลิ่น':['ตัวนิ่ม'],'แพะ':['แพะ'],'ผี':[],'หอยทาก':['หอย']};
+function laoType(n){return 'เลข '+n.length+' ตัว'}
+function typesFor(l){return l.id==='la'?[]:['2 ตัวล่าง','2 ตัวบน','3 ตัวบน']}
+function candType(n){if(cur.id==='la')return laoType(n);if(n.length===3)return '3 ตัวบน';return $('#bType').value==='3 ตัวบน'?'2 ตัวล่าง':$('#bType').value}
+function chipsHTML(list,note){return `${note?`<p class="small" style="margin:0 0 10px">${note}</p>`:''}<div class="cands">${list.map(n=>`<button class="cand" data-cand="${esc(n)}"><b>${esc(n)}</b><small>${animal(n.slice(-2)).e} ${esc(animal(n.slice(-2)).name)}</small></button>`).join('')}</div>${list.length>1?`<button class="btn o" data-candall="${esc(list.join(','))}" style="margin-top:10px">+ ใส่ทั้งหมด (${list.length} เลข)</button>`:''}`}
+function showPanel(title,html){const p=$('#luckPanel');p.hidden=false;p.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${title}</h3><button class="x" id="lpClose" aria-label="ปิด">×</button></div><div style="margin-top:10px">${html}</div>`;$('#lpClose').onclick=()=>{p.hidden=true;luckMode=''};p.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function runLuck(m){luckMode=m;const rows=rowsOf(cur.id),A=an(cur.id),la=cur.id==='la';
+  if(m==='bot'){if(!A)return showPanel('เลขเด็ดบอท','<p class="mute">หวยนี้ยังมีผลจริงไม่พอให้บอทวิเคราะห์</p>');
+    const N=A.next,list=la?[...N.t.map(x=>x.n),...N.h.map(x=>x.n)]:[...N.b.map(x=>x.n),...N.h.map(x=>x.n)];
+    return showPanel('🎯 เลขเด็ดบอท',chipsHTML(list,la?'2 ตัว (ท้าย) และ 3 ตัว จากบอทรวม 11 สูตร':'2 ตัวล่าง และ 3 ตัวบน จากบอทรวม 11 สูตร')+'<p class="small" style="margin-top:8px"><a href="#home">ดูเหตุผลทุกเลข</a></p>')}
+  if(m==='animal'){return showPanel('🐍 สุ่มตามนามสัตว์ (40 ตัว)',`<p class="small" style="margin:0 0 10px">กดสัตว์ที่ชอบหรือฝันถึง เพื่อดูเลขของสัตว์ตัวนั้น</p><div class="agrid">${ANIMALS.map((a,i)=>`<button class="acell" data-ani="${i+1}"><span>${AEMO[i]}</span><b>${i+1}</b><small>${esc(a)}</small><em>${aNums(i+1).join(' ')}</em></button>`).join('')}</div><div id="aOut" style="margin-top:12px"></div>`)}
+  if(m==='incense'){showPanel('🕯️ จุดธูปขอเลข',`<div class="sticks">${[0,1,2].map(i=>`<div class="stick"><i></i><b id="stk${i}">?</b></div>`).join('')}</div><div id="incOut"></div>`);
+    const d=[rnd(10),rnd(10),rnd(10)];d.forEach((v,i)=>setTimeout(()=>{const e=$('#stk'+i);if(e)e.textContent=v;if(i===2){const n=d.join('');$('#incOut').innerHTML=chipsHTML([n,n.slice(1)],'ธูปทั้ง 3 ดอกให้เลขนี้ (สุ่มล้วนๆ เพื่อความสนุก)')}},600*(i+1)));return}
+  if(m==='dream'){showPanel('💭 ทำนายฝันเป็นนามสัตว์',`<form class="row" id="dreamF"><input id="dreamT" placeholder="เล่าความฝันสั้นๆ เช่น ฝันเห็นงูใหญ่ไล่ตาม" style="flex:1" aria-label="ความฝัน"><button class="btn">ตีเลข</button></form><div id="dreamOut" style="margin-top:12px"></div>`);
+    $('#dreamF').onsubmit=e=>{e.preventDefault();const t=$('#dreamT').value;const hit=new Set();ANIMALS.forEach((a,i)=>{if(t.includes(a))hit.add(i+1)});Object.entries(DREAM).forEach(([k,v])=>{if(t.includes(k))v.forEach(a=>hit.add(ANIMALS.indexOf(a)+1))});
+      const ks=[...hit].filter(k=>k>0);$('#dreamOut').innerHTML=ks.length?chipsHTML(ks.flatMap(aNums),'สัตว์ในความฝัน: '+ks.map(k=>AEMO[k-1]+' '+ANIMALS[k-1]+' ('+k+')').join(', ')):'<p class="mute">ยังไม่พบชื่อสัตว์ในความฝัน ลองพิมพ์ชื่อสัตว์ เช่น งู ช้าง ปลา ลิง เต่า นาค</p>'};return}
+  if(m==='birth'){showPanel('🎂 เลขวันเกิด',`<form class="row" id="birthF"><input type="date" id="birthD" aria-label="วันเกิด"><button class="btn">ตีเลข</button></form><div id="birthOut" style="margin-top:12px"></div>`);
+    $('#birthF').onsubmit=e=>{e.preventDefault();const v=$('#birthD').value;if(!v)return;const[y,mo,da]=v.split('-');const yy=String((+y+543)%100).padStart(2,'0');const sum=String((+da+ +mo)%100).padStart(2,'0');
+      const list=[...new Set([da,mo,yy,sum,da+mo.slice(1),...(la?[da+mo]:[])])].filter(n=>/^\d{2,4}$/.test(n));$('#birthOut').innerHTML=chipsHTML(list,`วันที่ ${da} · เดือน ${mo} · ปี พ.ศ. ${yy} · วัน+เดือน ${sum}`)};return}
+  if(m==='spin'){showPanel('🎡 สุ่มวัดดวง',`<div class="spin" id="spinN">--</div><div id="spinOut"></div>`);let k=0;const iv=setInterval(()=>{const e=$('#spinN');if(!e){clearInterval(iv);return}e.textContent=String(rnd(100)).padStart(2,'0');if(++k>18){clearInterval(iv);const a=String(rnd(100)).padStart(2,'0'),b=String(rnd(1000)).padStart(3,'0');e.textContent=a;$('#spinOut').innerHTML=chipsHTML([a,b],'ดวงวันนี้ได้เลข (สุ่มล้วนๆ)')}},70);return}
+  if(m==='plate'){showPanel('🚗 เลขทะเบียนรถ / เบอร์โทร',`<form class="row" id="plateF"><input id="plateT" inputmode="numeric" placeholder="พิมพ์ทะเบียนรถหรือเบอร์โทร" style="flex:1" aria-label="ตัวเลข"><button class="btn">ตีเลข</button></form><div id="plateOut" style="margin-top:12px"></div>`);
+    $('#plateF').onsubmit=e=>{e.preventDefault();const d=$('#plateT').value.replace(/\D/g,'');if(d.length<2)return;const list=[d.slice(-2),d.slice(-3),...(la&&d.length>=4?[d.slice(-4)]:[])].filter(n=>n.length>=2);$('#plateOut').innerHTML=chipsHTML([...new Set(list)],'เลขท้ายของตัวเลขที่พิมพ์')};return}
+  if(m==='perm'){showPanel('🔀 กลับเลข / สลับเลข',`<form class="row" id="permF"><input id="permT" inputmode="numeric" maxlength="${la?4:3}" placeholder="พิมพ์เลข 2–${la?4:3} หลัก" style="width:180px" aria-label="เลข"><button class="btn">สลับ</button></form><div id="permOut" style="margin-top:12px"></div>`);
+    $('#permF').onsubmit=e=>{e.preventDefault();const d=$('#permT').value.replace(/\D/g,'');if(d.length<2)return;const out=new Set();const p=(pre,rest)=>{if(!rest.length){out.add(pre);return}[...rest].forEach((c,i)=>p(pre+c,rest.slice(0,i)+rest.slice(i+1)))};p('',d);$('#permOut').innerHTML=chipsHTML([...out],`กลับเลข ${d} ได้ ${out.size} แบบ`)};return}
+  if(m==='stat'){if(!rows.length)return showPanel('📊 เลขออกบ่อย','<p class="mute">ยังไม่มีผล</p>');const W=Math.min(60,rows.length),f={};rows.slice(-W).forEach(r=>{const n=la?top2(r):r.bot2;f[n]=(f[n]||0)+1});
+    const list=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,8);return showPanel('📊 เลขออกบ่อย',chipsHTML(list.map(x=>x[0]),`${la?'2 ตัวท้าย':'2 ตัวล่าง'} ที่ออกบ่อยที่สุดใน ${W} งวด: `+list.map(x=>x[0]+' ('+x[1]+' ครั้ง)').join(', ')))}
+  if(m==='old'){const o=orders.filter(o=>o.l===cur.id).at(-1);if(!o)return showPanel('🔁 นำเลขเก่า','<p class="mute">ยังไม่มีประวัติการซื้อของหวยนี้</p>');return showPanel('🔁 นำเลขเก่า',chipsHTML(o.items.map(x=>x.num),`เลขจากโพยวันที่ ${new Date(o.at).toLocaleDateString('th-TH',{day:'numeric',month:'short'})} (งวด ${thd(o.draw)})`))}
+  if(m==='past'){const L=rows.slice(-5).reverse();if(!L.length)return showPanel('📅 เลขที่เคยออก','<p class="mute">ยังไม่มีผล</p>');return showPanel('📅 เลขที่เคยออก 5 งวดล่าสุด',chipsHTML([...new Set(L.flatMap(r=>la?[top2(r),top3(r)]:[r.bot2,top3(r)]))],L.map(r=>thd(r.d)+' '+r.main).join(' · ')))}
+  if(m==='formula'){if(!A)return showPanel('🧪 สูตรแม่นสุด','<p class="mute">ยังมีผลไม่พอ</p>');const S=la?A.T:A.B,b=S.stats.filter(x=>x.id!=='random'&&x.id!=='bot'&&x.next.length<=10&&x.all.n>=20).sort((a,c)=>c.lift-a.lift)[0];
+    return showPanel('🧪 สูตรแม่นสุด',chipsHTML(b.next,`${esc(b.name)} — ${esc(b.desc)} · ย้อนหลังถูก ${b.rate.toFixed(1)}% (${b.all.h}/${b.all.n}) ถ้าสุ่มได้ ${b.expRate.toFixed(1)}%`))}
+}
+function renderBuy(){
+  const rows=rowsOf(cur.id),last=rows.at(-1),la=cur.id==='la',ca=closeAt(cur),nd=nextDraw(cur);
+  $('#buyTop').innerHTML=`<div class="row" style="justify-content:space-between"><h1>${esc(cur.name)}</h1><span class="badge y">งวด ${esc(thd(iso(nd)))}</span></div>
+   <div class="lbl" style="margin-top:10px">ปิดรับใน</div><div class="cdbox" id="cdClose"></div>
+   ${last?`<div class="lastres"><div style="font-size:34px">${animal(top2(last)).e}</div><div><div class="lbl">ผลล่าสุด ${esc(thd(last.d))} · ${esc(animal(top2(last)).name)} (${animal(top2(last)).k})</div><div class="balls">${[...last.main].map(c=>`<div class="ball s">${esc(c)}</div>`).join('')}</div></div></div>`:''}
+   <div class="small" style="color:#fff;opacity:.85;margin-top:8px;position:relative;z-index:1">${la?'ซื้อได้ 2–6 ตัว ถูกเมื่อเลขตรงกับเลขท้ายของรางวัล 6 ตัว':'ซื้อได้ 2 ตัวล่าง 2 ตัวบน 3 ตัวบน'}</div>`;
+  $('#luck').innerHTML=LUCK.map(([k,e,t])=>`<button class="lk ${luckMode===k?'on':''}" data-luck="${k}"><span>${e}</span>${t}</button>`).join('');
+  $('#bType').innerHTML=la?'<option>ตามจำนวนหลัก</option>':typesFor(cur).map(t=>`<option>${t}</option>`).join('');$('#bType').disabled=la;
+  $('#bNum').maxLength=la?6:3;$('#bAmt').value=$('#bAmt').value||amtOf(cur.id);$('#bAmt').step=la?1000:1;$('#bCur').textContent=curOf(cur.id);
+  $('#bHint').innerHTML=la?'อัตราจ่ายหวยลาว (ต่อ 1,000 กีบ): 2 ตัว 60,000 · 3 ตัว 500,000 · 4 ตัว 5,000,000 · 5 ตัว 40,000,000 · 6 ตัว 400,000,000 กีบ — ตามที่สื่อไทยรายงาน ตรวจกับร้านอีกครั้ง':'เลข 2 หลักใช้ประเภทที่เลือก เลข 3 หลักเป็น 3 ตัวบน';
+  if(luckMode&&$('#luckPanel').hidden)luckMode='';
+  renderBuyList();tickClose()}
+function renderBuyList(){const mine=cart.filter(c=>c.l===cur.id);$('#bListT').textContent='รายการซื้อ '+cur.name+' ('+mine.length+')';$('#bSum').textContent=mine.length?sumText(mine):'';
+  $('#bList').innerHTML=mine.length?mine.map(c=>{const i=cart.indexOf(c);return `<div class="ci"><div><b class="num" style="color:var(--red2);font-size:22px">${esc(c.num)}</b> <span>${esc(c.type)}</span><div class="small">${aTag(c.num.slice(-2))}</div></div><input type="number" min="1" value="${+c.amt}" data-i="${i}" aria-label="จำนวนเงิน"><button class="x" data-del="${i}" aria-label="ลบ">×</button></div>`}).join(''):'<p class="mute">ยังไม่มีเลข เลือกจากปุ่มมหาเฮงหรือป้อนเลขเองด้านบน</p>'}
+function tickClose(){const el=$('#cdClose');if(!el)return;let s=Math.max(0,(closeAt(cur)-new Date())/1000|0);const d=s/86400|0;s%=86400;el.innerHTML=[[d,'วัน'],[s/3600|0,'ชั่วโมง'],[(s%3600)/60|0,'นาที'],[s%60,'วินาที']].map(([v,l])=>`<div><b>${p2(v)}</b><small>${l}</small></div>`).join('')}
+setInterval(tickClose,1000);
+$('#bForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#bNum').value.replace(/\D/g,''),la=cur.id==='la';
+  if(la?!(n.length>=2&&n.length<=6):!(n.length===2||n.length===3))return toast(la?'ป้อนเลข 2–6 หลัก':'ป้อนเลข 2 หรือ 3 หลัก');
+  addCart(la?laoType(n):(n.length===3?'3 ตัวบน':$('#bType').value),n,0,cur.id,$('#bAmt').value);$('#bNum').value='';$('#bNum').focus()});
+/* ---------- orders / history ---------- */
+const winOf=(it,r,l)=>{if(!r)return null;if(/^เลข /.test(it.type))return r.main.endsWith(it.num);if(it.type==='2 ตัวล่าง')return r.bot2===it.num;if(it.type==='2 ตัวบน')return top2(r)===it.num;if(it.type==='3 ตัวบน')return top3(r)===it.num;return null};
+const prizeOf=(it,l)=>l==='la'&&/^เลข /.test(it.type)?it.amt*(PAY_LA[it.num.length]||0):null;
+async function saveOrders(){orders=orders.slice(-300);ls.set('orders',orders);if(ordersRef){try{await ordersRef.set({list:orders})}catch(e){ordersRef=null}}}
+function placeOrder(lid){const items=cart.filter(c=>c.l===lid);if(!items.length)return null;const o={id:Date.now().toString(36)+rnd(1e6).toString(36),at:new Date().toISOString(),l:lid,draw:iso(nextDraw(LOTTOS.find(x=>x.id===lid))),items:items.map(c=>({type:c.type,num:c.num,amt:+c.amt})),cur:curOf(lid)};
+  orders.push(o);cart=cart.filter(c=>c.l!==lid);saveCart();saveOrders();return o}
+function orderDoneHTML(os){return os.map(o=>{const u=links[o.l],tx=itemsText(o.items.map(x=>({...x,l:o.l})));return `<b>บันทึกโพย ${esc(lname(o.l))} งวด ${esc(thd(o.draw))} แล้ว (${o.items.length} เลข · ${esc(sumText(o.items.map(x=>({...x,l:o.l}))))})</b><br>${/^https:\/\//.test(u)?`<a class="btn g" href="${esc(u)}" target="_blank" rel="noopener" style="display:inline-block;margin:8px 0;text-decoration:none">ไปซื้อที่ร้าน ${esc(u.includes('insee')?'INSEE HUB':'')}</a>`:'<span class="small">ยังไม่ได้ตั้งลิงก์ร้านค้าของหวยนี้</span>'}<br><button class="btn o" data-copytx="${esc(tx)}">คัดลอกรายการไปวางในแอปร้าน</button>`}).join('<hr>')+'<p class="small" style="margin:8px 0 0">ดูผลถูก/ไม่ถูกได้ที่หน้า <a href="#history">ประวัติ</a> หลังออกรางวัล</p>'}
+$('#bPay').onclick=()=>{const o=placeOrder(cur.id);if(!o)return toast('ยังไม่มีเลขในรายการ');const b=$('#bDone');b.hidden=false;b.innerHTML=orderDoneHTML([o]);toast('บันทึกโพยแล้ว')};
+$('#bCopy').onclick=()=>{const m=cart.filter(c=>c.l===cur.id);if(!m.length)return toast('ยังไม่มีเลข');navigator.clipboard.writeText(itemsText(m)).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'))};
+$('#bClear').onclick=()=>{cart=cart.filter(c=>c.l!==cur.id);saveCart()};
+function orderStatus(o){const r=rowsOf(o.l).find(x=>x.d===o.draw);if(!r)return{r:null,st:'wait',win:0};let win=0,any=false;o.items.forEach(it=>{if(winOf(it,r,o.l)){any=true;win+=prizeOf(it,o.l)||0}});return{r,st:any?'win':'lose',win}}
+function renderHistory(){
+  const all=orders.slice().reverse().map(o=>({o,...orderStatus(o)})),L=all.filter(x=>hFilter==='all'||x.st===hFilter);
+  document.querySelectorAll('#hSeg button').forEach(b=>b.classList.toggle('on',b.dataset.h===hFilter));
+  $('#hSub').textContent=(ordersRef?'บันทึกในบัญชีของคุณ':'บันทึกในเบราว์เซอร์นี้')+' · ระบบตรวจถูก/ไม่ถูกให้อัตโนมัติเมื่อผลออก';
+  const cnt=k=>all.filter(x=>x.st===k).length,kipWin=all.filter(x=>x.o.l==='la'&&x.st!=='wait').reduce((s,x)=>s+x.win,0),kipSpent=all.filter(x=>x.o.l==='la'&&x.st!=='wait').reduce((s,x)=>s+x.o.items.reduce((a,i)=>a+i.amt,0),0);
+  $('#hK').innerHTML=[[all.length,'โพยทั้งหมด'],[cnt('wait'),'รอผล'],[cnt('win'),'ถูกรางวัล'],[kipSpent?fmt(kipWin-kipSpent)+' กีบ':'-','ได้-เสีย หวยลาว (งวดที่ออกแล้ว)']].map(k=>`<div class="card kpi"><div class="k">${k[1]}</div><div class="v">${k[0]}</div></div>`).join('');
+  $('#hList').innerHTML=L.length?L.map(({o,r,st,win})=>`<div class="card bill"><div class="row" style="justify-content:space-between"><div><span class="st ${st}">${st==='win'?'✓ ถูกรางวัล':st==='lose'?'ไม่ถูก':'รอผล'}</span> <b>${esc(lname(o.l))}</b> · งวด ${esc(thd(o.draw))}</div><b class="pr" style="font-size:20px">${esc(sumText(o.items.map(x=>({...x,l:o.l}))))}</b></div>
+    <div class="small" style="margin:6px 0">${esc(new Date(o.at).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}))} · เลขโพย ${esc(o.id.toUpperCase())}</div>
+    ${r?`<div class="row" style="gap:10px;margin:4px 0 8px"><span style="font-size:24px">${animal(top2(r)).e}</span><div class="balls" style="margin:0">${[...r.main].map(c=>`<div class="ball s">${esc(c)}</div>`).join('')}</div><span class="small">${esc(animal(top2(r)).name)}</span></div>`:''}
+    <div class="row" style="gap:8px">${o.items.map(it=>{const w=winOf(it,r,o.l);return `<span class="pill ${w===true?'w':w===false?'l':''}">${esc(it.num)} <small>${esc(it.type)} · ${fmt(it.amt)}</small></span>`}).join('')}</div>
+    ${st==='win'&&win?`<p class="pos" style="margin:8px 0 0"><b>เงินรางวัลโดยประมาณ ${fmt(win)} ${esc(o.cur)}</b></p>`:''}
+    <div class="row" style="margin-top:10px"><button class="btn o" data-reorder="${esc(o.id)}">ซื้อเลขชุดนี้อีก</button>${/^https:\/\//.test(links[o.l])?`<a class="btn o" href="${esc(links[o.l])}" target="_blank" rel="noopener" style="text-decoration:none">เปิดร้านค้า</a>`:''}<button class="btn o" data-delorder="${esc(o.id)}">ลบ</button></div></div>`).join(''):`<p class="mute">${orders.length?'ไม่มีโพยในหมวดนี้':'ยังไม่มีประวัติ กด "ยืนยันสั่งซื้อ" ในหน้าซื้อเลขแล้วโพยจะมาอยู่ที่นี่'}</p>`}
+
+
+/* ---------- admin ---------- */
+let canShared=null;
+function renderAdmin(){
+  $('#admWho').textContent=shopRef?'เชื่อมฐานข้อมูลแล้ว: ถ้าคุณเป็นเจ้าของเว็บ สิ่งที่บันทึกจะเห็นทุกคน ถ้าไม่ใช่ จะบันทึกเฉพาะเบราว์เซอร์นี้':'เปิดแบบไม่เชื่อมฐานข้อมูล: สิ่งที่บันทึกจะอยู่ในเบราว์เซอร์นี้เท่านั้น';
+  $('#admSt').textContent=(liveOK?'อัปเดตสด':'ใช้ข้อมูลที่บันทึกไว้')+(lastUpd?' · ระบบตรวจผลล่าสุด '+new Date(lastUpd).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'');
+  $('#admTable').innerHTML=`<thead><tr><th>หวย</th><th class="r">งวด</th><th>ผลล่าสุด</th><th class="r">ตรวจ 1 แหล่ง</th><th>งวดถัดไป</th></tr></thead><tbody>${LOTTOS.map(l=>{const r=rowsOf(l.id),x=r.at(-1);return `<tr><td>${esc(l.name)}</td><td class="r">${r.length}</td><td>${x?esc(thd(x.d))+' <b>'+esc(x.main)+'</b>':'-'}</td><td class="r">${r.filter(y=>y.v1).length}</td><td>${esc(thd(iso(nextDraw(l))))}</td></tr>`}).join('')}</tbody>`;
+  $('#admLinks').innerHTML=LOTTOS.map(l=>`<label class="small" style="display:block;margin-top:8px">${esc(l.name)}<input data-link="${l.id}" value="${esc(links[l.id])}" placeholder="https://..." style="width:100%;margin-top:4px"></label>`).join('')+'<button class="btn" style="margin-top:12px">บันทึกลิงก์ทั้งหมด</button>';
+  $('#arL').innerHTML=LOTTOS.map(l=>`<option value="${l.id}" ${l.id===cur.id?'selected':''}>${esc(l.name)}</option>`).join('');if(!$('#arD').value)$('#arD').value=iso(new Date());
+  $('#arList').innerHTML=manual.length?'ผลที่กรอกเองในเบราว์เซอร์นี้: '+manual.slice(-10).reverse().map((r,i)=>`${esc(lname(r.l))} ${esc(thd(r.d))} <b>${esc(r.main)}</b> <button class="x" style="font-size:16px;min-height:28px" data-delman="${esc(r.l+'|'+r.d)}" aria-label="ลบ">×</button>`).join(' · '):'';
+  try{$('#admUrl').value=LINK}catch(e){}
+}
+$('#admLinks').addEventListener('submit',async e=>{e.preventDefault();const next={...sharedLinks};let bad=0;document.querySelectorAll('[data-link]').forEach(i=>{const u=i.value.trim();if(u&&!/^https:\/\//.test(u)){bad++;return}next[i.dataset.link]=u});if(bad)return toast('ลิงก์ต้องขึ้นต้นด้วย https://');
+  if(shopRef){try{await shopRef.set({links:next});sharedLinks=next;localLinks={};ls.set('links',localLinks);renderAdmin();return toast('บันทึกลิงก์ให้ทุกคนแล้ว')}catch(err){}}
+  localLinks={...next};ls.set('links',localLinks);renderAdmin();toast('บันทึกลิงก์ในเบราว์เซอร์นี้แล้ว')});
+$('#arL').addEventListener('change',()=>{const la=$('#arL').value==='la';$('#arB').disabled=la;$('#arB').placeholder=la?'ลาวคิดให้อัตโนมัติ':'2 ตัวล่าง'});
+$('#admRes').addEventListener('submit',async e=>{e.preventDefault();const l=$('#arL').value,d=$('#arD').value,m=$('#arM').value.replace(/\D/g,'');let b=$('#arB').value.replace(/\D/g,'');
+  const need=(l==='la'||l==='th')?6:4;if(m.length!==need)return toast(`เลขรางวัลต้องมี ${need} หลัก`);if(l==='la')b=m.slice(2,4);if(!/^\d{2}$/.test(b))return toast('ใส่ 2 ตัวล่าง 2 หลัก');if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return toast('เลือกวันที่');
+  const row={l,d,main:m,bot2:b};
+  if(shopRef){try{const db=await window.claude.use('db');await db.doc('results/'+l+'-'+d).set({...row,src:'เจ้าของเว็บกรอกเอง',one:true});$('#arM').value='';$('#arB').value='';return toast('บันทึกผลให้ทุกคนแล้ว')}catch(err){}}
+  manual=manual.filter(x=>!(x.l===l&&x.d===d));manual.push(row);ls.set('manual',manual);addRow(row,true);cacheRows={};$('#arM').value='';$('#arB').value='';render();toast('บันทึกผลในเบราว์เซอร์นี้แล้ว')});
+$('#admTg').onclick=()=>{const rows=rowsOf(cur.id);const t=LB.message(cur.name,rows,thd(iso(nextDraw(cur))),LINK);navigator.clipboard.writeText(t).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'))};
+$('#admJson').onclick=()=>{const t=JSON.stringify(Object.values(store).map(({l,d,main,bot2,f3,b3})=>({l,d,main,bot2,...(f3?{f3,b3}:{})})));navigator.clipboard.writeText(t).then(()=>toast('คัดลอกข้อมูล '+Object.keys(store).length+' งวดแล้ว'),()=>toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'))};
+$('#moreBtn').onclick=()=>$('#sheet').classList.add('on');$('#sheetX').onclick=()=>$('#sheet').classList.remove('on');
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('.mgrid a'))$('#sheet').classList.remove('on')});
+
+const routes=['home','buy','history','admin','menu','formulas','track','results','demo','about'];
+const view=()=>routes.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+function show(){const v=view();document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));document.querySelectorAll('#nav a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.n===v));$('#sheet').classList.remove('on');render(v)}
+function render(v){v=v||view();chips();$('#chips').style.display=['menu','history','admin','about'].includes(v)?'none':'';
+  if(v==='admin')renderAdmin();if(v==='home')renderHome();if(v==='buy')renderBuy();if(v==='history')renderHistory();if(v==='menu')renderMenu();if(v==='formulas')renderFormulas();if(v==='track')renderTrack();if(v==='results')renderResults();if(v==='demo')renderDemo();
+  const all=Object.values(store),latest=all.reduce((m,r)=>r.d>m?r.d:m,'');$('#dataNote').textContent=`ผลจริงทั้งหมด ${all.length} งวด ล่าสุด ${latest?thd(latest):'-'}`}
+function setStatus(){$('#status').classList.toggle('on',liveOK);$('#statusTxt').textContent=liveOK?`เชื่อมต่อสด · ผลใหม่ขึ้นเองทันที${lastUpd?' · ระบบตรวจผลล่าสุด '+new Date(lastUpd).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}`:(lastUpd?'ข้อมูลผลหวยอัปเดตล่าสุด '+new Date(lastUpd).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'แสดงผลจริงที่บันทึกไว้ในหน้าเว็บ')}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go],[data-gof]');if(g){cur=LOTTOS.find(l=>l.id===(g.dataset.go||g.dataset.gof))||cur;ls.set('lotto2',cur.id);location.hash=g.dataset.go?'home':'formulas';scrollTo({top:0});return}
+  const st=e.target.closest('[data-addset]');if(st){const id=st.dataset.addset,A=an(id);if(A){A.next.b.forEach(x=>addCart('2 ตัวล่าง',x.n,1,id));A.next.t.forEach(x=>addCart('2 ตัวบน',x.n,1,id));A.next.h.forEach(x=>addCart('3 ตัวบน',x.n,1,id));toast('ใส่ชุดของ '+lname(id)+' ลงโพยแล้ว')}return}
+  const cv=e.target.closest('[data-copyv]');if(cv){navigator.clipboard.writeText($('#'+cv.dataset.copyv).value).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'));return}
+  const dm=e.target.closest('[data-delman]');if(dm){const [l,d]=dm.dataset.delman.split('|');manual=manual.filter(x=>!(x.l===l&&x.d===d));ls.set('manual',manual);location.reload();return}
+  const lk=e.target.closest('[data-luck]');if(lk){runLuck(lk.dataset.luck);document.querySelectorAll('.lk').forEach(b=>b.classList.toggle('on',b===lk));return}
+  const ani=e.target.closest('[data-ani]');if(ani){const k=+ani.dataset.ani;$('#aOut').innerHTML=chipsHTML(aNums(k),`${AEMO[k-1]} ${ANIMALS[k-1]} (นามสัตว์เลข ${k}) ใช้เลข ${aNums(k).join(', ')}`);return}
+  const cd=e.target.closest('[data-cand]');if(cd){const n=cd.dataset.cand;addCart(candType(n),n,0,cur.id,$('#bAmt').value);cd.classList.add('picked');return}
+  const ca=e.target.closest('[data-candall]');if(ca){ca.dataset.candall.split(',').forEach(n=>addCart(candType(n),n,1,cur.id,$('#bAmt').value));toast('ใส่ทั้งหมดแล้ว');return}
+  const ct=e.target.closest('[data-copytx]');if(ct){navigator.clipboard.writeText(ct.dataset.copytx).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'));return}
+  const hs=e.target.closest('#hSeg button');if(hs){hFilter=hs.dataset.h;renderHistory();return}
+  const ro=e.target.closest('[data-reorder]');if(ro){const o=orders.find(x=>x.id===ro.dataset.reorder);if(o){cur=LOTTOS.find(l=>l.id===o.l)||cur;o.items.forEach(it=>addCart(it.type,it.num,1,o.l,it.amt));location.hash='buy';toast('ใส่เลขชุดเดิมแล้ว')}return}
+  const dl=e.target.closest('[data-delorder]');if(dl){orders=orders.filter(x=>x.id!==dl.dataset.delorder);saveOrders();renderHistory();return}
+  const sg=e.target.closest('#fSeg button');if(sg){series=sg.dataset.s;renderFormulas();return}
+  const ch=e.target.closest('[data-id]');if(ch){cur=LOTTOS.find(l=>l.id===ch.dataset.id)||cur;ls.set('lotto2',cur.id);render();if(ch.closest('#allLatest'))scrollTo({top:0,behavior:'smooth'});return}
+  const many=e.target.closest('[data-many]');if(many){many.dataset.many.split(',').forEach(n=>addCart(many.dataset.type,n,1));toast('ใส่เลขของสูตรนี้ลงโพยแล้ว');return}
+  const ad=e.target.closest('.add');if(ad)addCart(ad.dataset.type,ad.dataset.num);
+  const del=e.target.closest('[data-del]');if(del){cart.splice(+del.dataset.del,1);saveCart()}});
+$('#bList').addEventListener('click',e=>{});
+$('#bList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){cart[+i].amt=Math.max(1,+e.target.value||1);saveCart()}});
+$('#cartList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){cart[+i].amt=Math.max(1,+e.target.value||1);saveCart()}});
+$('#openCart').onclick=()=>{$('#cart').classList.add('on');renderCart()};$('#closeCart').onclick=()=>$('#cart').classList.remove('on');
+$('#cart').addEventListener('click',e=>{if(e.target.id==='cart')$('#cart').classList.remove('on')});
+$('#clearCart').onclick=()=>{cart=[];saveCart();toast('ล้างโพยแล้ว')};
+$('#copyCart').onclick=()=>{if(!cart.length)return toast('โพยยังว่าง');navigator.clipboard.writeText(cartText()).then(()=>toast('คัดลอกโพยแล้ว'),()=>toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'))};
+$('#tgCopy').onclick=()=>{if(!tgText)return toast('ยังไม่มีข้อความ');navigator.clipboard.writeText(tgText).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'))};
+$('#checkout').onclick=()=>{const b=$('#checkoutBox');b.hidden=false;if(!cart.length){b.textContent='โพยยังว่าง';return}const ids=[...new Set(cart.map(c=>c.l))];const os=ids.map(placeOrder).filter(Boolean);b.innerHTML=orderDoneHTML(os);toast('บันทึกโพยแล้ว')};
+$('#linkLotto').innerHTML=LOTTOS.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('');
+const syncLink=()=>$('#linkUrl').value=links[$('#linkLotto').value]||'';$('#linkLotto').onchange=syncLink;syncLink();
+$('#saveLink').onclick=async()=>{const u=$('#linkUrl').value.trim(),k=$('#linkLotto').value;if(u&&!/^https:\/\//.test(u))return toast('ลิงก์ต้องขึ้นต้นด้วย https://');
+  if(shopRef){try{const next={...sharedLinks,[k]:u};await shopRef.set({links:next});sharedLinks=next;delete localLinks[k];ls.set('links',localLinks);return toast('บันทึกลิงก์ให้ทุกคนแล้ว')}catch(e){}}
+  localLinks[k]=u;ls.set('links',localLinks);toast('บันทึกลิงก์ในเบราว์เซอร์นี้แล้ว')};
+$('#trType').onchange=renderTrack;$('#findNum').addEventListener('input',renderResults);$('#resLimit').onchange=renderResults;$('#demoN').onchange=renderDemo;
+const saved=LOTTOS.find(l=>l.id===ls.get('lotto2','la'));if(saved)cur=saved;
+wallet=ls.get('wallet',{deposits:[]});if(!Array.isArray(wallet.deposits))wallet={deposits:[]};
+$('#cartN').textContent=cart.length;window.addEventListener('hashchange',show);show();setStatus();
+(async()=>{try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const D=await r.json();let n=0;(Array.isArray(D.results)?D.results:[]).forEach(x=>{if(okRow(x)&&LOTTOS.some(l=>l.id===x.l)){const k=x.l+'|'+x.d,o=store[k];if(!o||o.main!==x.main||o.bot2!==x.bot2){addRow(x,x.one===true);n++}}});if(typeof D.updatedAt==='string')lastUpd=D.updatedAt;if(D.links&&typeof D.links==='object')for(const k in D.links)if(/^https:\/\//.test(D.links[k]))sharedLinks[k]=sharedLinks[k]||D.links[k];if(n){cacheRows={};render()}setStatus()}}catch(e){}})();
+(async()=>{
+  const c=window.claude;if(!c||!c.use)return;
+  const db=await c.use('db').catch(()=>null);if(!db)return;
+  const timer=setTimeout(()=>{if(!liveOK)$('#statusTxt').textContent='ยังเชื่อมต่อผลสดไม่ได้ กำลังลองใหม่ (แสดงผลที่บันทึกไว้)'},10000);
+  db.collection('results').onSnapshot(snap=>{let ch=false;for(const d of snap.docs){const r=d.data();if(!okRow(r)||!LOTTOS.some(l=>l.id===r.l))continue;
+      const k=r.l+'|'+r.d,o=store[k];
+      /* a stored 4-digit Lao number never replaces a 6-digit one that ends with it */
+      if(o&&o.main.length>r.main.length&&o.main.endsWith(r.main)&&o.bot2===r.bot2)continue;
+      const row={l:r.l,d:r.d,main:r.main,bot2:r.bot2,f3:Array.isArray(r.f3)?r.f3.map(String):null,b3:Array.isArray(r.b3)?r.b3.map(String):null,v1:r.one===true};
+      if(!o||o.main!==row.main||o.bot2!==row.bot2){store[k]=row;ch=true}}
+    if(!snap.metadata.fromCache){liveOK=true;clearTimeout(timer)}setStatus();if(ch){cacheRows={};render()}},
+    ()=>{clearTimeout(timer);liveOK=false;setStatus()});
+  db.doc('meta/status').onSnapshot(s=>{if(s.exists){const u=s.data().updatedAt;if(typeof u==='string')lastUpd=u;setStatus()}},()=>{});
+  shopRef=db.doc('meta/shop');shopRef.onSnapshot(sn=>{if(sn.exists){const L=sn.data().links||{};const ok={};for(const k in L)if(typeof L[k]==='string'&&(/^https:\/\//.test(L[k])||L[k]===''))ok[k]=L[k];sharedLinks=ok;syncLink()}},()=>{});
+  const user=await c.use('user').catch(()=>null);const uid=user&&await user.id().catch(()=>null);
+  if(uid){ordersRef=db.doc('data/users/'+uid+'/orders');try{const sn=await ordersRef.get();if(sn.exists&&Array.isArray(sn.data().list)){const remote=sn.data().list.filter(o=>o&&typeof o.id==='string'&&Array.isArray(o.items));const ids=new Set(remote.map(o=>o.id));orders=[...remote,...orders.filter(o=>!ids.has(o.id))].sort((a,b)=>a.at.localeCompare(b.at));if(orders.length>remote.length)await ordersRef.set({list:orders})}else if(orders.length){await ordersRef.set({list:orders})}}catch(e){ordersRef=null}if(view()==='history')renderHistory()}
+  if(uid){walletRef=db.doc('data/users/'+uid+'/wallet');try{const s=await walletRef.get();if(s.exists&&Array.isArray(s.data().deposits)){wallet={deposits:s.data().deposits.filter(x=>x&&+x.amt>0&&typeof x.at==='string')}}else if(wallet.deposits.length){await walletRef.set(wallet)}}catch(e){walletRef=null}if(view()==='demo')renderDemo()}
+})();
+}
+</script>
+</body>
+</html>
