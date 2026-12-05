@@ -81,7 +81,7 @@ const stars=(s,mx)=>{const k=Math.max(1,Math.min(5,Math.round(s/mx*5)));return '
 const fmtRate=s=>`${s.rate.toFixed(1)}% (${s.all.h}/${s.all.n})`;
 function message(name,rows,nextDate,link,nextIso,lid){
   const A=analyzeAll(rows);let DP=null;try{DP=deep(rows,nextIso,lid)}catch(e){}
-  const dl=DP?[``,`🧮 ชุดเลขครบทุกแบบ (วิเคราะห์ทีละหลัก ${DP.n} งวด)`,...[6,5,4,3].filter(k=>k<=DP.L).map(k=>`• ${k} ตัว: ${DP.next['e'+k].map(x=>x.s).join(' · ')}`),`• 2 ตัวบน: ${DP.next.e2.map(x=>x.s).join(' · ')}`,`• 2 ตัวล่าง: ${DP.next.b2.map(x=>x.s).join(' · ')}`,`• วิ่งบน: ${DP.next.ru.map(x=>x.d).join(' · ')} · วิ่งล่าง: ${DP.next.rl.map(x=>x.d).join(' · ')}`,`   ปัจจัยที่ใช้งวดนี้: ${DP.used.join(' + ')} (ทดสอบทุกการผสม 127 แบบย้อนหลัง)`,`   ย้อนหลัง ${DP.log.length} งวด: ทายถูกรายหลัก ${DP.st('pos').p.toFixed(1)}% (สุ่ม 10%) · 2 ตัวบน ${DP.st('e2').p.toFixed(1)}% (สุ่ม 3%)`]:[];if(!A)return `🎯 ${name}\nยังมีผลจริงไม่พอให้บอทวิเคราะห์ (${rows.length} งวด)`;
+  const dl=DP?[``,`🧮 ชุดเลขครบทุกแบบ (วิเคราะห์ทีละหลัก ${DP.n} งวด)`,...[6,5,4,3].filter(k=>k<=DP.L).map(k=>`• ${k} ตัว: ${DP.next['e'+k].map(x=>`${x.s} ${anName(x.s)}`).join(' · ')}`),`• 2 ตัวบน: ${DP.next.e2.map(x=>`${x.s} ${anName(x.s)}`).join(' · ')}`,`• 2 ตัวล่าง: ${DP.next.b2.map(x=>`${x.s} ${anName(x.s)}`).join(' · ')}`,`• นามสัตว์: ${DP.next.an.map(x=>`${x.name} (${x.k}) เลข ${x.nums.join(' ')}`).join(' · ')}`,`• วิ่งบน: ${DP.next.ru.map(x=>x.d).join(' · ')} · วิ่งล่าง: ${DP.next.rl.map(x=>x.d).join(' · ')}`,`   ปัจจัยที่ใช้งวดนี้: ${DP.used.join(' + ')} (ทดสอบทุกการผสม 127 แบบย้อนหลัง)`,`   ย้อนหลัง ${DP.log.length} งวด: ทายถูกรายหลัก ${DP.st('pos').p.toFixed(1)}% (สุ่ม 10%) · 2 ตัวบน ${DP.st('e2').p.toFixed(1)}% (สุ่ม 3%)`]:[];if(!A)return `🎯 ${name}\nยังมีผลจริงไม่พอให้บอทวิเคราะห์ (${rows.length} งวด)`;
   const N=A.next,sh=shares(N.b),mx=N.b[0].s,last=A.log.at(-1),ck=v=>v?'✅':'❌';
   const best=s=>s.stats.filter(x=>x.id!=='random'&&x.all.n>=20).sort((a,b)=>b.lift-a.lift)[0];
   const bB=best(A.B),bT=best(A.T),bot=A.B.stats.find(x=>x.id==='bot'),rnd=A.B.stats.find(x=>x.id==='random');
@@ -132,19 +132,24 @@ function seqModel(seq,keys){
 /* best k-digit endings from per-position probabilities (beam search) */
 function bestEnd(a,L,k,K){let beam=[{s:'',p:1}];for(let p=L-k;p<L;p++){const nb=[];beam.forEach(b=>{for(let d=0;d<10;d++)nb.push({s:b.s+d,p:b.p*a[p*10+d]})});nb.sort((x,y)=>y.p-x.p||x.s.localeCompare(y.s));beam=nb.slice(0,Math.max(K,30))}return beam.slice(0,K)}
 function runDigit(a,L,from){const r=[];for(let d=0;d<10;d++){let q=1;for(let p=from;p<L;p++)q*=1-a[p*10+d];r.push({d:String(d),p:1-q})}return r.sort((x,y)=>y.p-x.p)}
+const ANM=['ปลาเล็ก','หอย','ห่าน','นกยูง','สิงโต','เสือ','หมู','กระต่าย','ควาย','นาก','สุนัข','ม้า','ช้าง','แมวบ้าน','หนู','ผึ้ง','นกกระยาง','แมวป่า','ผีเสื้อ','ตะขาบ','นกนางแอ่น','นกพิราบ','ลิง','กบ','เหยี่ยว','นาค','เต่า','ไก่','ปลาไหล','ปลาใหญ่','กุ้ง','งู','แมงมุม','กวาง','แพะ','อีเห็น','ตัวนิ่ม','เม่น','ปู','นกอินทรี'];
+const anK=n2=>(+String(n2).slice(-2)+39)%40+1,anName=n2=>ANM[anK(n2)-1];
+/* rank the 40 animals by the summed probability of their 2-digit numbers (last 2 digits) */
+function animalRank(a,L){const s=Array(41).fill(0),nums=Array.from({length:41},()=>[]);for(let n=0;n<100;n++){const k=anK(n),t=p2(n);s[k]+=a[(L-2)*10+(+t[0])]*a[(L-1)*10+(+t[1])];nums[k].push(t)}
+  return Array.from({length:40},(_,i)=>({k:i+1,name:ANM[i],p:s[i+1],nums:nums[i+1]})).sort((x,y)=>y.p-x.p)}
 function deep(rows,nextIso,lid){
   if(rows.length<=MINH)return null;
   const mode=lid==='th'?'m':'w',n=rows.length,L=rows[0].main.length;
   const keys=rows.map(r=>calKey(r.d,mode)).concat([calKey(nextIso,mode)]);
   const A=seqModel(rows.map(r=>r.main),keys),B=seqModel(rows.map(r=>r.bot2),keys);
   const sizes=[6,5,4,3,2].filter(k=>k<=L);
-  const predict=t=>{const a=A.P[t],b=B.P[t],o={};sizes.forEach(k=>o['e'+k]=bestEnd(a,L,k,3));o.b2=bestEnd(b,2,2,3);o.ru=runDigit(a,L,L-3).slice(0,2);o.rl=runDigit(b,2,0).slice(0,2);o.dig=[];for(let p=0;p<L;p++){let bd=0;for(let d=1;d<10;d++)if(a[p*10+d]>a[p*10+bd])bd=d;o.dig.push(bd)}return o};
+  const predict=t=>{const a=A.P[t],b=B.P[t],o={};sizes.forEach(k=>o['e'+k]=bestEnd(a,L,k,3));o.b2=bestEnd(b,2,2,3);o.ru=runDigit(a,L,L-3).slice(0,2);o.rl=runDigit(b,2,0).slice(0,2);o.an=animalRank(a,L).slice(0,3);o.dig=[];for(let p=0;p<L;p++){let bd=0;for(let d=1;d<10;d++)if(a[p*10+d]>a[p*10+bd])bd=d;o.dig.push(bd)}return o};
   /* walk-forward: what this method would have predicted before each past draw */
   const log=[];for(let t=MINH;t<n;t++){const o=predict(t),r=rows[t],m=r.main,h={};
     sizes.forEach(k=>h['e'+k]=o['e'+k].some(x=>x.s===m.slice(-k)));h.b2=o.b2.some(x=>x.s===r.bot2);
-    h.ru=m.slice(-3).includes(o.ru[0].d);h.rl=r.bot2.includes(o.rl[0].d);h.pos=o.dig.filter((d,p)=>String(d)===m[p]).length;h.any=h.e2||h.b2||h.e3||h.ru||h.rl;log.push({r,o,h})}
+    h.ru=m.slice(-3).includes(o.ru[0].d);h.rl=r.bot2.includes(o.rl[0].d);h.an=o.an.some(x=>x.k===anK(m.slice(-2)));h.pos=o.dig.filter((d,p)=>String(d)===m[p]).length;h.any=h.e2||h.b2||h.e3||h.ru||h.rl;log.push({r,o,h})}
   const nx=predict(n),w=A.W[n],F=A.F[n],last=rows[n-1];
-  const exp={e6:3e-6,e5:3e-5,e4:3e-4,e3:.3,e2:3,b2:3,ru:100*(1-.729),rl:19,pos:10};
+  const exp={an:7.5,e6:3e-6,e5:3e-5,e4:3e-4,e3:.3,e2:3,b2:3,ru:100*(1-.729),rl:19,pos:10};
   exp.any=100*(1-(1-.03)*(1-.03)*(1-.003)*(1-.271)*(1-.19));
   const st=(key,N)=>{const Lg=N?log.slice(-N):log;if(!Lg.length)return null;if(key==='pos'){const s=Lg.reduce((a,x)=>a+x.h.pos,0);return{h:s,n:Lg.length*L,p:s/(Lg.length*L)*100}}const h=Lg.filter(x=>x.h[key]).length;return{h,n:Lg.length,p:h/Lg.length*100}};
   const used=DF.filter((x,i)=>w[i]).map(x=>x.n);
@@ -154,7 +159,7 @@ function deep(rows,nextIso,lid){
     return `${pn[p]} ${d}: ออก ${cnt} ครั้งจาก ${n} งวด · หลังงวดที่หลักนี้ออก ${pv} ตามด้วย ${d} ${tt[d]} จาก ${tot} ครั้ง`};
   return{n,L,mode,next:nx,log,st,exp,used,why,calName:calName(keys[n],mode),sizes,w,first:rows[MINH].d,lastRow:last}}
 
-const api={deep,DF,pAtLeast,verdict,RATE,STAKE,MINH,LONG,FORMULAS,fname,p2,p3,top3,top2,val,analyzeAll,runSeries,anyHit,hitOf,base,acc,plOf,why2,why3,shares,stars,message,door19};
+const api={anK,anName,ANM,deep,DF,pAtLeast,verdict,RATE,STAKE,MINH,LONG,FORMULAS,fname,p2,p3,top3,top2,val,analyzeAll,runSeries,anyHit,hitOf,base,acc,plOf,why2,why3,shares,stars,message,door19};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else G.LB=api;
 if(typeof require!=='undefined'&&typeof module!=='undefined'&&require.main===module){
   const D=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));
