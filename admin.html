@@ -225,6 +225,13 @@ body.amon section[data-v=admin]{padding:0!important}body.amon section[data-v=adm
 .tg-chat{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;cursor:pointer;text-align:left}.tg-chat:hover{border-color:#0284c7}.tg-chat small{color:var(--mute)}
 .tg-sw{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:15px}.tg-sw input{width:20px;height:20px}
 .backbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 14px;font:700 14px Prompt;cursor:pointer;margin:0 0 10px}.backbtn .ic{width:16px;height:16px}
+
+.am-bellw{position:relative}.am-pop{position:absolute;right:0;top:46px;width:min(380px,86vw);background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px #0004;z-index:20;overflow:hidden}
+.am-poph{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.am-poph small{color:var(--mute)}
+.am-popi{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);border-left:4px solid #3b82f6;font-size:14px}.am-popi.warn{border-left-color:#f59e0b}.am-popi div{display:flex;gap:6px;justify-content:flex-end}
+.am-x{border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer}
+.am-popall{width:100%;border:0;background:light-dark(#f8fafc,#111827);color:#2563eb;font:700 14px Prompt;padding:12px;cursor:pointer}
+.am-badge.seen{background:#94a3b8}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <script>window.ADMIN_MODE=1</script>
@@ -3464,21 +3471,25 @@ function amTasks(){const T=[],now=new Date(),today=iso(now);
   LOTTOS.forEach(l=>{const nd=nextDraw(l),rows=rowsOf(l.id),last=rows.at(-1);
     const [h,m]=String(l.time||'00:00').split(':').map(Number);const due=new Date(today+'T'+p2(h)+':'+p2(m)+':00+07:00').getTime()+40*60e3;
     const drewToday=(l.fixed&&l.fixed.includes(today))||(l.sch&&l.sch(new Date()));
-    if(drewToday&&Date.now()>due&&(!last||last.d!==today))T.push({lv:'warn',t:`ผล${l.name} งวดวันนี้ยังไม่ขึ้น`,a:'results',b:'เพิ่มผล'})});
-  if(!admTg)T.push({lv:'info',t:'Telegram ยังไม่เชื่อม — เชื่อมบอทได้ใน 3 ขั้น',a:'telegram',b:'เชื่อมเลย'});
-  if(admCfg&&!admCfg.tgJoin)T.push({lv:'info',t:'ยังไม่ได้ใส่ลิงก์กลุ่ม Telegram ให้ลูกค้า',a:'links',b:'ใส่ลิงก์'});
-  if(admCfg&&!(admCfg.links||{}).la)T.push({lv:'info',t:'ยังไม่ได้ใส่ลิงก์ร้านค้าหวยลาว',a:'links',b:'ใส่ลิงก์'});
-  return T}
+    if(drewToday&&Date.now()>due&&(!last||last.d!==today))T.push({k:'res-'+l.id+'-'+today,lv:'warn',t:`ผล${l.name} งวดวันนี้ยังไม่ขึ้น`,a:'results',b:'เพิ่มผล'})});
+  if(!admTg)T.push({k:'tg',lv:'info',t:'Telegram ยังไม่เชื่อม — เชื่อมบอทได้ใน 3 ขั้น',a:'telegram',b:'เชื่อมเลย'});
+  if(admCfg&&!admCfg.tgJoin)T.push({k:'tgjoin',lv:'info',t:'ยังไม่ได้ใส่ลิงก์กลุ่ม Telegram ให้ลูกค้า',a:'links',b:'ใส่ลิงก์'});
+  if(admCfg&&!(admCfg.links||{}).la)T.push({k:'linkla',lv:'info',t:'ยังไม่ได้ใส่ลิงก์ร้านค้าหวยลาว',a:'links',b:'ใส่ลิงก์'});
+  const hide=ls.get('amHide',{}),tnow=Date.now();return T.filter(t=>!(hide[t.k]>tnow))}
+const amSeen=()=>ls.get('amSeen',{});
+const amUnseen=()=>{const s=amSeen();return amTasks().filter(t=>!s[t.k])};
+function amMarkSeen(){const s={};amTasks().forEach(t=>s[t.k]=1);ls.set('amSeen',s);amBadges()}
+function amBadges(){const n=amUnseen().length,all=amTasks().length;const b=document.querySelector('.am-bell');if(b){const i=b.querySelector('i');if(i)i.remove();if(n)b.insertAdjacentHTML('beforeend',`<i>${n}<\/i>`)}const mb=document.querySelector('#amMenu [data-am=tasks]');if(mb){const i=mb.querySelector('.am-badge');if(i)i.remove();if(all)mb.insertAdjacentHTML('beforeend',`<i class="am-badge ${n?'':'seen'}">${all}<\/i>`)}}
 function amShell(){document.body.classList.add('amon');const box=$('#admBox');const tasks=amTasks();
   box.innerHTML=`<div class="am">
   <aside class="am-side" id="amSide"><div class="am-brand"><img src="${LOGO}" alt=""><b>HONG <em>PLUS<\/em><\/b><span>ADMIN<\/span><\/div>
    <input class="am-q" id="amQ" placeholder="ค้นหาเมนู…" aria-label="ค้นหาเมนู" value="${esc(amMenuQ)}">
-   <nav class="am-menu" id="amMenu">${AM.map(([k,i,t,e,c])=>`<button data-am="${k}" class="${amView===k?'on':''}" style="--c:${c}"><span class="am-ic">${ic(i)}<\/span><span class="am-t"><b>${t}<\/b><small>${e}<\/small><\/span>${k==='tasks'&&tasks.length?`<i class="am-badge">${tasks.length}<\/i>`:''}<\/button>`).join('')}<\/nav>
+   <nav class="am-menu" id="amMenu">${AM.map(([k,i,t,e,c])=>`<button data-am="${k}" class="${amView===k?'on':''}" style="--c:${c}"><span class="am-ic">${ic(i)}<\/span><span class="am-t"><b>${t}<\/b><small>${e}<\/small><\/span><\/button>`).join('')}<\/nav>
    <a class="am-shop" href="./" target="_blank" rel="noopener"><img src="${LOGO}" alt=""><span><b>ดูหน้าเว็บ<\/b><small>huaylab.pages.dev<\/small><\/span>↗<\/a>
    <button class="am-out" data-admout>${ic('lock')} ออกจากระบบ<\/button><p class="am-who">เข้าสู่ระบบเป็น: <b>${esc(amUser||'admin')}<\/b><\/p><\/aside>
   <div class="am-main"><div class="am-top"><button class="am-burger" id="amBurger" aria-label="เมนู">${ic('list')}<\/button><span class="am-live"><i><\/i> ระบบออนไลน์<\/span>
     <span class="am-sp"><\/span><a class="am-btn" href="./" target="_blank" rel="noopener">ดูหน้าเว็บ<\/a><button class="am-btn" id="amTheme">${ic(THEME==='dark'?'sun':'moon')} ${THEME==='dark'?'โหมดสว่าง':'โหมดมืด'}<\/button>
-    <button class="am-bell" data-am="tasks" aria-label="งานวันนี้">${ic('bell')}${tasks.length?`<i>${tasks.length}<\/i>`:''}<\/button><span class="am-user"><b>${esc(amUser||'admin')}<\/b><small>เจ้าของเว็บ<\/small><\/span><\/div>
+    <span class="am-bellw"><button class="am-bell" id="amBell" aria-label="การแจ้งเตือน">${ic('bell')}<\/button><div class="am-pop" id="amPop" hidden><\/div><\/span><span class="am-user"><b>${esc(amUser||'admin')}<\/b><small>เจ้าของเว็บ<\/small><\/span><\/div>
    <div class="am-body" id="amBody"><\/div>
    <div class="am-foot"><span>© 2026 HONG PLUS<\/span><span><i class="dot"><\/i> ระบบทำงานปกติ · <b id="amClock">${bkTime()}<\/b> (เวลาไทย/ลาว)<\/span><\/div><\/div><\/div>`;
   $('#amQ').oninput=e=>{amMenuQ=e.target.value.trim();document.querySelectorAll('#amMenu button').forEach(b=>b.hidden=amMenuQ&&!b.textContent.toLowerCase().includes(amMenuQ.toLowerCase()))};
@@ -3486,6 +3497,8 @@ function amShell(){document.body.classList.add('amon');const box=$('#admBox');co
   $('#amBurger').onclick=()=>$('#amSide').classList.toggle('open');
   $('#amTheme').onclick=()=>{THEME=THEME==='dark'?'light':'dark';ls.set('theme',THEME);applyTheme();amShell()};
   clearInterval(amTimer);amTimer=setInterval(()=>{const c=$('#amClock');if(c)c.textContent=bkTime();else clearInterval(amTimer)},1000);
+  $('#amBell').onclick=e=>{e.stopPropagation();const p=$('#amPop');if(!p.hidden){p.hidden=true;return}const T=amTasks();p.innerHTML=`<div class="am-poph"><b>การแจ้งเตือน<\/b><small>${T.length} รายการ<\/small><\/div>${T.length?T.map(t=>`<div class="am-popi ${t.lv}"><span>${esc(t.t)}<\/span><div><button class="am-btn" data-am="${t.a}">${t.b}<\/button><button class="am-x" data-amhide="${t.k}" title="ซ่อนถึงพรุ่งนี้" aria-label="ซ่อน">×<\/button><\/div><\/div>`).join(''):'<p class="small" style="padding:12px">✓ ไม่มีการแจ้งเตือน<\/p>'}<button class="am-popall" data-am="tasks">ดูงานทั้งหมด<\/button>`;p.hidden=false;amMarkSeen()};
+  document.addEventListener('click',e=>{const p=$('#amPop');if(p&&!p.hidden&&!e.target.closest('.am-bellw'))p.hidden=true});
   amRender()}
 async function amLoad(force){if(!amStats||force){const r=await api('admin/stats',{days:amDays}).catch(()=>null);if(r&&r.status===401)return renderAdmin();amStats=r&&r.ok?r.d:{error:errT(r&&r.d)}}return amStats}
 const amCard=(i,c,t,v,sub)=>`<div class="am-kpi" style="--c:${c}"><div class="am-kh"><span class="am-ic">${ic(i)}<\/span>${t}<\/div><b>${v}<\/b><small>${sub||''}<\/small><\/div>`;
@@ -3501,7 +3514,7 @@ function amSplit(rows,names,colors){const tot=rows.reduce((a,r)=>a+r.n,0)||1;ret
 const VNAME={home:'หน้าหลัก',buy:'ซื้อเลข',history:'ประวัติ',results:'ผลหวย',wallet:'กระเป๋าเงิน',menu:'เลขแนะนำทุกหวย',formulas:'สูตรหวย',track:'ผลงานบอท',demo:'บอทเดโม',about:'วิธีคิด',check:'ตรวจเลข',settings:'โปรไฟล์',promo:'โปรโมชั่น',other:'อื่นๆ'};
 const LNAME={th:'ไทย',lo:'ລາວ',en:'English','':'ไม่ระบุ'},DNAME={m:'มือถือ',d:'คอมพิวเตอร์'};
 function amDayBtns(){return `<div class="am-seg">${[7,30,90].map(d=>`<button data-amdays="${d}" class="${amDays===d?'on':''}">${d} วัน<\/button>`).join('')}<\/div>`}
-async function amRender(){const B=$('#amBody');if(!B)return;document.querySelectorAll('#amMenu button').forEach(b=>b.classList.toggle('on',b.dataset.am===amView));$('#amSide').classList.remove('open');
+async function amRender(){const B=$('#amBody');if(!B)return;amBadges();const pp=$('#amPop');if(pp)pp.hidden=true;document.querySelectorAll('#amMenu button').forEach(b=>b.classList.toggle('on',b.dataset.am===amView));$('#amSide').classList.remove('open');
   const hr=bk().getUTCHours(),greet=hr<12?'สวัสดีตอนเช้า':hr<17?'สวัสดีตอนบ่าย':'สวัสดีตอนเย็น';
   const head=(t,s)=>`<div class="am-head">${amView!=='dash'?`<button class="am-back" data-amback>${ic('back')} ย้อนกลับ<\/button>`:''}<div><small>${s||''}<\/small><h1>${t}<\/h1><\/div><\/div>`;
   if(amView==='dash'||amView==='visitors'||amView==='numbers'){B.innerHTML=head(amView==='dash'?'แดชบอร์ด HONG PLUS':amView==='visitors'?'ผู้เข้าชมเว็บ':'เลขยอดนิยม',amView==='dash'?`👋 ${greet}, ${esc(amUser||'แอดมิน')} · ${esc(new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} เวลา ${bkTime().slice(0,5)} น.`:'')+'<p class="mute">กำลังโหลดข้อมูล…<\/p>';
@@ -3511,7 +3524,7 @@ async function amRender(){const B=$('#amBody');if(!B)return;document.querySelect
     const sum=k=>daily.reduce((a,d)=>a+(+d[k]||0),0);
     if(amView==='dash'){const tasks=amTasks();
       B.innerHTML=head('แดชบอร์ด HONG PLUS',`👋 ${greet}, ${esc(amUser||'แอดมิน')} · ${esc(new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} เวลา ${bkTime().slice(0,5)} น.`)+
-      `<div class="am-card am-todo"><div class="am-ch"><h3>วันนี้ต้องทำอะไร<\/h3>${tasks.length?`<span class="am-pill warn">${tasks.length} งานรอทำ<\/span>`:'<span class="am-pill ok">✓ ไม่มีงานค้าง<\/span>'}<\/div>${tasks.length?tasks.map(t=>`<div class="am-task ${t.lv}"><span>${esc(t.t)}<\/span><button class="am-btn" data-am="${t.a}">${t.b}<\/button><\/div>`).join(''):'<p class="small">เคลียร์งานหมดแล้ว — มีงานใหม่เข้ามาจะขึ้นที่นี่<\/p>'}<\/div>
+      `<div class="am-card am-todo"><div class="am-ch"><h3>วันนี้ต้องทำอะไร<\/h3>${tasks.length?`<span class="am-pill warn">${tasks.length} งานรอทำ<\/span>`:'<span class="am-pill ok">✓ ไม่มีงานค้าง<\/span>'}<\/div>${tasks.length?tasks.map(t=>`<div class="am-task ${t.lv}"><span>${esc(t.t)}<\/span><span><button class="am-btn" data-am="${t.a}">${t.b}<\/button> <button class="am-x" data-amhide="${t.k}" title="ซ่อนถึงพรุ่งนี้" aria-label="ซ่อน">×<\/button><\/span><\/div>`).join(''):'<p class="small">เคลียร์งานหมดแล้ว — มีงานใหม่เข้ามาจะขึ้นที่นี่<\/p>'}<\/div>
       <h4 class="am-sub">ภาพรวมวันนี้<\/h4><div class="am-kpis">${amCard('user','#16a34a','ผู้เข้าชมวันนี้',nf(S.tday.uv)+' <small>คน<\/small>',`เปิดหน้าเว็บ ${nf(S.tday.pv)} ครั้ง`)}${amCard('eye','#2563eb','ออนไลน์ตอนนี้',nf(S.online)+' <small>คน<\/small>','ใช้งานใน 5 นาทีล่าสุด')}${amCard('cart','#ea580c','คำสั่งซื้อวันนี้',nf(S.tord.n)+' <small>เลข<\/small>',`ผู้ซื้อ ${nf(S.tord.buyers)} คน`)}${amCard('star','#7c3aed','ผู้ใช้ใหม่วันนี้',nf((S.newv.find(x=>x.day===S.today)||{}).n||0)+' <small>คน<\/small>','เข้าเว็บครั้งแรกวันนี้')}${amCard('gift','#dc2626','หวยที่เปิดอยู่',LOTTOS.length+' <small>หวย<\/small>',`ผลจริงรวม ${nf(LOTTOS.reduce((a,l)=>a+rowsOf(l.id).length,0))} งวด`)}${amCard('send','#0284c7','Telegram',admTg?'<span class="pos">เชื่อมแล้ว<\/span>':'<span class="neg">ยังไม่เชื่อม<\/span>','แจ้งเตือนผลออก + เลขแนะนำ')}<\/div>
       <h4 class="am-sub">สรุปทั้งหมด ตั้งแต่เปิดเว็บ <small>เริ่มนับ ${S.total.first?dmy(S.total.first):'-'}<\/small><\/h4><div class="am-kpis">${amCard('user','#0891b2','ผู้เข้าชมทั้งหมด',nf(S.total.uv)+' <small>คน<\/small>','นับไม่ซ้ำ')}${amCard('eye','#2563eb','เปิดหน้าเว็บทั้งหมด',nf(S.total.pv)+' <small>ครั้ง<\/small>','')}${amCard('cart','#ea580c','คำสั่งซื้อทั้งหมด',nf(S.totalOrd.n)+' <small>เลข<\/small>','')}${amCard('chart','#16a34a',`ผู้เข้าชม ${S.days} วัน`,nf(sum('uv'))+' <small>คน·วัน<\/small>',`เฉลี่ย ${(sum('uv')/S.days).toFixed(1)} คน/วัน`)}<\/div>
       <div class="am-card"><div class="am-ch"><h3>ผู้เข้าชม / คำสั่งซื้อรายวัน<\/h3>${amDayBtns()}<\/div>${amChart(daily,[{k:'uv',n:'ผู้เข้าชม',c:'#f59e0b',type:'bar'},{k:'orders',n:'คำสั่งซื้อ',c:'#10b981',type:'bar'},{k:'pv',n:'เปิดหน้าเว็บ (เส้น)',c:'#38bdf8'}])}
@@ -3529,7 +3542,7 @@ async function amRender(){const B=$('#amBody');if(!B)return;document.querySelect
       <div class="am-grid2">${Object.keys(by).map(l=>`<div class="am-card"><h3>${FLAG[l]||''} ${esc(lname(l))}<\/h3>${by[l].slice(0,10).map((x,i)=>{const mx=by[l][0].n;return `<div class="am-bar"><span class="am-rank">${i+1}<\/span><b class="num">${esc(x.num)}<\/b><small>${x.num.length>=2?animal(x.num.slice(-2)).e+' '+esc(animal(x.num.slice(-2)).name):''}<\/small><div class="am-track"><i style="width:${x.n/mx*100}%"><\/i><\/div><span>${nf(x.n)} ครั้ง<\/span><\/div>`}).join('')}<\/div>`).join('')||'<div class="am-card"><p class="small">ยังไม่มีข้อมูลเลขที่ลูกค้าสั่งซื้อ<\/p><\/div>'}<\/div>
       <div class="am-card"><h3>คำสั่งซื้อล่าสุด<\/h3>${amRecent(S.recent)}<\/div>`}
     return}
-  if(amView==='tasks'){const t=amTasks();B.innerHTML=head('งานวันนี้',`${t.length} งาน`)+`<div class="am-card">${t.length?t.map(x=>`<div class="am-task ${x.lv}"><span>${esc(x.t)}<\/span><button class="am-btn" data-am="${x.a}">${x.b}<\/button><\/div>`).join(''):'<p>✓ ไม่มีงานค้าง<\/p>'}<\/div>
+  if(amView==='tasks'){const t=amTasks();amMarkSeen();B.innerHTML=head('งานวันนี้',t.length?`มี ${t.length} งานรอทำ`:'ไม่มีงานค้าง')+`<div class="am-card">${t.length?t.map(x=>`<div class="am-task ${x.lv}"><span>${esc(x.t)}<\/span><span><button class="am-btn" data-am="${x.a}">${x.b}<\/button> <button class="am-btn" data-amhide="${x.k}">ซ่อนถึงพรุ่งนี้<\/button><\/span><\/div>`).join(''):'<p>✓ ไม่มีงานค้าง<\/p>'}<\/div>
     <div class="am-card"><h3>หวยที่ออกวันนี้และงวดถัดไป<\/h3>${amResultsTable()}<\/div>`;return}
   // reuse the existing panes for editing
   if(amView==='telegram')return amTelegram(B,head);
@@ -3560,13 +3573,14 @@ function amCsv(kind){const S=amStats||{};let rows=[],name=kind;
 document.addEventListener('click',async e=>{const t=e.target;if(!document.body.classList.contains('amon'))return;
   if(t.closest('[data-amback]')){amView=amHist.pop()||'dash';history.replaceState(null,'','#'+amView);amRender();scrollTo({top:0});return}
   const m=t.closest('[data-am]');if(m){if(m.dataset.am!==amView)amHist.push(amView);amView=m.dataset.am;history.replaceState(null,'','#'+amView);amRender();scrollTo({top:0});return}
+  const hd=t.closest('[data-amhide]');if(hd){const h=ls.get('amHide',{}),tm=new Date(Date.now()+7*3600e3);tm.setUTCHours(24,0,0,0);h[hd.dataset.amhide]=tm.getTime()-7*3600e3;ls.set('amHide',h);toast('ซ่อนไว้ถึงพรุ่งนี้');amRender();return}
   const d=t.closest('[data-amdays]');if(d){amDays=+d.dataset.amdays;amStats=null;amRender();return}
   const c=t.closest('[data-csv]');if(c){if(!amStats&&c.dataset.csv.indexOf('res-')!==0)await amLoad();amCsv(c.dataset.csv);return}
   if(t.closest('[data-amlogoutall]')){if(!confirm('ออกจากระบบทุกเครื่อง รวมเครื่องนี้ด้วย?'))return;const r=await api('admin/logoutall').catch(()=>null);if(r&&r.ok){ADM=null;try{sessionStorage.removeItem('hpAdm')}catch(x){}document.body.classList.remove('amon');renderAdmin()}}});
 
 async function amTelegram(B,head){B.innerHTML=head('Telegram','เชื่อมบอทแจ้งเตือนเข้ากลุ่ม')+'<p class="mute">กำลังโหลด…<\/p>';
   const r=await api('admin/tg/info').catch(()=>null);if(amView!=='telegram')return;if(!r||!r.ok){B.innerHTML+=`<p class="neg">${errT(r&&r.d)}<\/p>`;return}const T=r.d;
-  const step=!T.hasToken?1:!T.chat?2:3;
+  const step=!T.hasToken?1:!T.chat?2:3;admTg=step===3;amBadges();
   const st=(n,t,body)=>`<div class="tg-step ${step>n?'done':step===n?'cur':''}"><div class="tg-n">${step>n?'✓':n}<\/div><div class="tg-b"><h3>${t}<\/h3>${step>=n?body:''}<\/div><\/div>`;
   B.innerHTML=head('Telegram','เชื่อมบอทแจ้งเตือนเข้ากลุ่ม')+`<div class="am-kpis">${amCard('send','#0284c7','สถานะ',step===3?'<span class="pos">เชื่อมแล้ว<\/span>':'<span class="neg">ยังไม่เชื่อม<\/span>',step===3?'ส่งเข้ากลุ่ม '+esc(T.chatTitle||T.chat):'ทำตาม 3 ขั้นด้านล่าง')}${amCard('bot','#7c3aed','บอท',T.bot?'@'+esc(T.bot):'-','')}${amCard('gift','#dc2626','แจ้งผลหวยออก',T.results?'เปิด':'ปิด','ส่งทันทีที่มีผลใหม่')}${amCard('star','#ea580c','เลขแนะนำประจำวัน',T.daily?'เปิด':'ปิด','ทุกวัน 11:43 น.')}<\/div>
   <div class="am-card">
