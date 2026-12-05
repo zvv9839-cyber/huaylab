@@ -1,4 +1,4 @@
-/* หวยแล็บ bot engine v2 — popular formulas + walk-forward backtest + ensemble bot.
+/* หงส์พลัส bot engine v2 — popular formulas + walk-forward backtest + ensemble bot.
    Shared by the page and the Telegram job (node bot.js data.json). */
 (function(G){
 const RATE={two:90,three:900},STAKE=20,MINH=10,LONG=150;
