@@ -12,11 +12,27 @@ async function hotp(secret,ctr){const k=await crypto.subtle.importKey('raw',b32d
 async function totpOk(secret,code){code=String(code||'').replace(/\D/g,'');if(code.length!==6)return false;const t=Math.floor(Date.now()/30000);for(const d of [-1,0,1])if(same(await hotp(secret,t+d),code))return true;return false}
 const cleanUser=u=>String(u||'').trim().toLowerCase();
 async function getAuth(env){try{return JSON.parse(await env.HP.get('auth')||'null')}catch(e){return null}}
-async function makeToken(env,a){const exp=Date.now()+8*3600e3;return exp+'.'+await hmac(env.ADMIN_PASS+'|'+a.totp,'hp-admin.'+a.user+'.'+exp)}
-async function okToken(env,req){const a=await getAuth(env);if(!a)return false;const t=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');const [exp,sig]=t.split('.');if(!exp||!sig||!(+exp>Date.now()))return false;return same(sig,await hmac(env.ADMIN_PASS+'|'+a.totp,'hp-admin.'+a.user+'.'+exp))}
+const tkKey=(env,a)=>env.ADMIN_PASS+'|'+a.totp+'|'+(a.epoch||0);
+async function makeToken(env,a){const exp=Date.now()+8*3600e3;return exp+'.'+await hmac(tkKey(env,a),'hp-admin.'+a.user+'.'+exp)}
+async function okToken(env,req){const a=await getAuth(env);if(!a)return false;const t=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');const [exp,sig]=t.split('.');if(!exp||!sig||!(+exp>Date.now()))return false;return same(sig,await hmac(tkKey(env,a),'hp-admin.'+a.user+'.'+exp))}
 async function rlCheck(env,req){const ip=req.headers.get('cf-connecting-ip')||'x',key='rl:'+ip,n=+(await env.HP.get(key)||0);return{key,n}}
 async function rlFail(env,r){await env.HP.put(r.key,String(r.n+1),{expirationTtl:900})}
 const LIDS=['la','th','hn','hns','hnv','my'];
+/* ---- D1 analytics ---- */
+let dbReady=false;
+async function db(env){if(!env.DB)return null;if(!dbReady){await env.DB.batch([
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS hits(ts INTEGER,day TEXT,hour INTEGER,vid TEXT,view TEXT,lang TEXT,dev TEXT,lid TEXT)'),
+  env.DB.prepare('CREATE INDEX IF NOT EXISTS hits_day ON hits(day)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS orders(ts INTEGER,day TEXT,vid TEXT,lid TEXT,type TEXT,num TEXT,amt INTEGER,paid INTEGER)'),
+  env.DB.prepare('CREATE INDEX IF NOT EXISTS orders_day ON orders(day)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS logins(ts INTEGER,ip TEXT,country TEXT,ua TEXT,user TEXT,ok INTEGER,step TEXT)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS tglog(ts INTEGER,ok INTEGER,text TEXT)')]);dbReady=true}return env.DB}
+const bkk=(t=Date.now())=>new Date(t+7*3600e3);
+const dayOf=t=>bkk(t).toISOString().slice(0,10);
+const cut=(v,n)=>String(v==null?'':v).slice(0,n);
+const VIEWS=['home','buy','history','results','wallet','menu','formulas','track','demo','about','check','settings','promo'];
+async function logLogin(env,req,user,ok,step){try{const d=await db(env);if(!d)return;const ip=req.headers.get('cf-connecting-ip')||'';await d.prepare('INSERT INTO logins VALUES(?,?,?,?,?,?,?)').bind(Date.now(),ip.replace(/(\d+)\.(\d+)$/,'x.x').replace(/:[0-9a-f]*:[0-9a-f]*$/i,':x:x'),cut((req.cf||{}).country,4),cut(req.headers.get('user-agent'),160),cut(user,40),ok?1:0,cut(step,12)).run()}catch(e){}}
+
 const httpsUrl=u=>typeof u==='string'&&u.length<=400&&/^https:\/\/[^\s<>"']+$/.test(u);
 function cleanConfig(c){const o={};c=c&&typeof c==='object'?c:{};
   o.announce=typeof c.announce==='string'?c.announce.slice(0,400):'';
@@ -39,6 +55,11 @@ export async function onRequest({request:req,env:env0,params}){
   if(m==='OPTIONS')return new Response(null,{status:204});
   if(!env.HP)return J({error:'kv-missing'},503);
   if(path==='/config'&&m==='GET'){const c=await getCfg(env);return J(c,200,{'cache-control':'public, max-age=30'})}
+  if(path==='/track'&&m==='POST'){const d=await db(env).catch(()=>null);if(!d)return J({ok:false});let b={};try{b=JSON.parse((await req.text()).slice(0,4000))}catch(e){return J({ok:false},400)}
+    const vid=/^[a-z0-9]{8,24}$/.test(b.vid)?b.vid:'',t=Date.now(),day=dayOf(t),lid=LIDS.includes(b.l)?b.l:'';if(!vid)return J({ok:false},400);
+    if(b.k==='hit'){await d.prepare('INSERT INTO hits VALUES(?,?,?,?,?,?,?,?)').bind(t,day,bkk(t).getUTCHours(),vid,VIEWS.includes(b.v)?b.v:'other',['th','lo','en'].includes(b.lang)?b.lang:'',b.dev==='m'?'m':'d',lid).run()}
+    else if(b.k==='order'&&lid&&Array.isArray(b.items)){const st=d.prepare('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?)');const rows=b.items.slice(0,60).filter(x=>x&&/^\d{1,6}$/.test(x.num)).map(x=>st.bind(t,day,vid,lid,cut(x.type,20),x.num,Math.max(0,Math.min(1e9,Math.round(+x.amt||0))),b.paid?1:0));if(rows.length)await d.batch(rows)}
+    return J({ok:true})}
   if(!path.startsWith('/admin/'))return J({error:'not-found'},404);
   if(m!=='POST')return J({error:'method'},405);
   if((req.headers.get('content-type')||'').indexOf('application/json')<0)return J({error:'json-only'},415);
@@ -48,15 +69,15 @@ export async function onRequest({request:req,env:env0,params}){
   if(path==='/admin/login'){
     const r=await rlCheck(env,req);if(r.n>=8)return J({error:'too-many-tries'},429);
     const user=cleanUser(body.user),a=await getAuth(env);
-    if(!same(body.pass||'',env.ADMIN_PASS)||(a&&!same(user,a.user))){await rlFail(env,r);return J({error:'wrong-login'},401)}
+    if(!same(body.pass||'',env.ADMIN_PASS)||(a&&!same(user,a.user))){await rlFail(env,r);await logLogin(env,req,user,0,'password');return J({error:'wrong-login'},401)}
     if(!a){ /* first time: choose the username and bind 2FA */
       if(!/^[a-z0-9._-]{3,32}$/.test(user))return J({error:'bad-user'},400);
       const secret=b32enc(crypto.getRandomValues(new Uint8Array(20))),exp=Date.now()+15*60e3;
       const setup=btoa(JSON.stringify({user,secret,exp}));const sig=await hmac(env.ADMIN_PASS,'hp-setup.'+setup);
       return J({setup:true,user,secret,otpauth:`otpauth://totp/HONG%20PLUS:${encodeURIComponent(user)}?secret=${secret}&issuer=HONG%20PLUS&digits=6&period=30`,setupToken:setup+'.'+sig})}
     if(!body.code)return J({need2fa:true});
-    if(!await totpOk(a.totp,body.code)){await rlFail(env,r);return J({error:'wrong-2fa'},401)}
-    await env.HP.delete(r.key);return J({token:await makeToken(env,a)})}
+    if(!await totpOk(a.totp,body.code)){await rlFail(env,r);await logLogin(env,req,user,0,'2fa');return J({error:'wrong-2fa'},401)}
+    await env.HP.delete(r.key);await logLogin(env,req,user,1,'login');return J({token:await makeToken(env,a),user:a.user})}
   if(path==='/admin/setup2fa'){
     const r=await rlCheck(env,req);if(r.n>=8)return J({error:'too-many-tries'},429);
     if(await getAuth(env))return J({error:'already-set'},409);
@@ -65,9 +86,33 @@ export async function onRequest({request:req,env:env0,params}){
     if(!(d.exp>Date.now()))return J({error:'setup-expired'},401);
     if(!await totpOk(d.secret,body.code)){await rlFail(env,r);return J({error:'wrong-2fa'},401)}
     const a={user:d.user,totp:d.secret,created:new Date().toISOString()};await env.HP.put('auth',JSON.stringify(a));await env.HP.delete(r.key);
-    return J({token:await makeToken(env,a)})}
+    await logLogin(env,req,a.user,1,'setup');return J({token:await makeToken(env,a),user:a.user})}
   if(!await okToken(env,req))return J({error:'unauthorized'},401);
   if(path==='/admin/status'){const c=await getCfg(env);return J({ok:true,telegram:!!(env.TG_TOKEN&&env.TG_CHAT),config:c})}
   if(path==='/admin/config'){const c=cleanConfig(body.config);c.updatedAt=new Date().toISOString();await env.HP.put('config',JSON.stringify(c));return J({ok:true,config:c})}
-  if(path==='/admin/telegram'){if(typeof body.text!=='string'||!body.text.trim())return J({error:'empty'},400);return J(await tg(env,body.text))}
+  if(path==='/admin/telegram'){if(typeof body.text!=='string'||!body.text.trim())return J({error:'empty'},400);const r=await tg(env,body.text);try{const d=await db(env);if(d)await d.prepare('INSERT INTO tglog VALUES(?,?,?)').bind(Date.now(),r.ok?1:0,cut(body.text,300)).run()}catch(e){}return J(r)}
+  if(path==='/admin/me'){const a=await getAuth(env);return J({user:a&&a.user,created:a&&a.created})}
+  if(path==='/admin/logoutall'){const a=await getAuth(env);a.epoch=(a.epoch||0)+1;await env.HP.put('auth',JSON.stringify(a));return J({ok:true})}
+  if(path==='/admin/security'){const d=await db(env);if(!d)return J({error:'db-missing'},503);const L=await d.prepare('SELECT ts,ip,country,ua,user,ok,step FROM logins ORDER BY ts DESC LIMIT 50').all();const T=await d.prepare('SELECT ts,ok,text FROM tglog ORDER BY ts DESC LIMIT 30').all();const a=await getAuth(env);return J({logins:L.results,tg:T.results,user:a.user,created:a.created,epoch:a.epoch||0})}
+  if(path==='/admin/stats'){const d=await db(env);if(!d)return J({error:'db-missing'},503);
+    const days=Math.max(1,Math.min(365,+body.days||30)),from=dayOf(Date.now()-(days-1)*864e5),today=dayOf(),now=Date.now();
+    if(Math.random()<.05)await d.batch([d.prepare('DELETE FROM hits WHERE ts<?').bind(now-400*864e5),d.prepare('DELETE FROM logins WHERE ts<?').bind(now-180*864e5)]);
+    const q=(sql,...a)=>d.prepare(sql).bind(...a).all().then(r=>r.results);
+    const [daily,ord,hours,langs,devs,views,lids,online,tday,tord,topn,recent,total,totalOrd,newv]=await Promise.all([
+      q('SELECT day,COUNT(*) pv,COUNT(DISTINCT vid) uv FROM hits WHERE day>=? GROUP BY day ORDER BY day',from),
+      q('SELECT day,COUNT(*) n,SUM(amt) amt,COUNT(DISTINCT vid) buyers FROM orders WHERE day>=? GROUP BY day',from),
+      q('SELECT hour,COUNT(DISTINCT vid||day) n FROM hits WHERE day>=? GROUP BY hour',from),
+      q('SELECT lang k,COUNT(DISTINCT vid) n FROM hits WHERE day>=? GROUP BY lang',from),
+      q('SELECT dev k,COUNT(DISTINCT vid) n FROM hits WHERE day>=? GROUP BY dev',from),
+      q('SELECT view k,COUNT(*) n FROM hits WHERE day>=? GROUP BY view ORDER BY n DESC LIMIT 12',from),
+      q('SELECT lid k,COUNT(*) n,SUM(amt) amt FROM orders WHERE day>=? GROUP BY lid ORDER BY n DESC',from),
+      q('SELECT COUNT(DISTINCT vid) n FROM hits WHERE ts>?',now-5*60e3),
+      q('SELECT COUNT(*) pv,COUNT(DISTINCT vid) uv FROM hits WHERE day=?',today),
+      q('SELECT COUNT(*) n,SUM(amt) amt,COUNT(DISTINCT vid) buyers FROM orders WHERE day=?',today),
+      q('SELECT lid,num,COUNT(*) n,SUM(amt) amt FROM orders WHERE day>=? GROUP BY lid,num ORDER BY n DESC LIMIT 40',from),
+      q('SELECT ts,lid,type,num,amt,paid,vid FROM orders ORDER BY ts DESC LIMIT 30'),
+      q('SELECT COUNT(*) pv,COUNT(DISTINCT vid) uv,MIN(day) first FROM hits'),
+      q('SELECT COUNT(*) n,SUM(amt) amt FROM orders'),
+      q('SELECT day,COUNT(*) n FROM (SELECT vid,MIN(day) day FROM hits GROUP BY vid) WHERE day>=? GROUP BY day',from)]);
+    return J({days,from,today,daily,ord,hours,langs,devs,views,lids,online:online[0].n,tday:tday[0],tord:tord[0],topn,recent:recent.map(x=>({...x,vid:x.vid.slice(0,4)+'…'})),total:total[0],totalOrd:totalOrd[0],newv})}
   return J({error:'not-found'},404)}
