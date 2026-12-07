@@ -64,8 +64,8 @@ async function hook(path,req,env){const t=await tgCfg(env);if(!t.token||!t.chat)
     let sent=null;try{sent=JSON.parse(await env.HP.get('tgsent')||'null')}catch(e){}
     const key=r=>r.l+'|'+r.d+'|'+r.main;
     if(!sent){await env.HP.put('tgsent',JSON.stringify(rows.map(key).slice(-400)));return{ok:true,init:true}}
-    const set=new Set(sent),n0=set.size,recent=dayOf(Date.now()-3*864e5);
-    for(const r of rows.filter(r=>!set.has(key(r))&&r.d>=recent).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,6)){
+    const set=new Set(sent),n0=set.size,recent=dayOf(Date.now()-10*864e5);
+    for(const r of rows.filter(r=>!set.has(key(r))&&r.d>=recent).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,20)){
       const t2=r.main.slice(-2),a=ANM[((+t2)+39)%40];
       const x=await tg(env,`🎉 ผล${TNAME[r.l]} งวด${thDate(r.d)}\n${r.l==='th'?'รางวัลที่ 1':'เลขรางวัล'}: ${r.main}\n3 ตัวบน ${r.main.slice(-3)} · 2 ตัวบน ${t2} · 2 ตัวล่าง ${r.bot2}\nนามสัตว์: ${a} (${((+t2)+39)%40+1})\n\nดูผลและเลขแนะนำงวดถัดไป: ${site}`);
       out.push({r:key(r),ok:x.ok});if(x.ok){set.add(key(r));const m=msgs[r.l];if(m&&m.after===r.d)await tg(env,m.text)}}
