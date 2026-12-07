@@ -281,6 +281,9 @@ body.amon section[data-v=admin]{padding:0!important}body.amon section[data-v=adm
 .dp-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .np{min-width:0;padding:6px 2px}.np b{font-size:clamp(13px,3.9vw,17px);letter-spacing:.02em}
 .dp-l{width:66px;font-size:12.5px}
+.txr2{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.txh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.txh>b{white-space:nowrap}
+.txr2 .st{font:700 12px Prompt;border-radius:999px;padding:2px 8px;background:light-dark(#f1f5f9,#1e293b);margin-left:4px}.txr2 .st.pos{background:light-dark(#dcfce7,#052e16)}.txr2 .st.neg{background:light-dark(#fee2e2,#3b0a0a)}
+.nchips span.w{background:#16a34a;color:#fff;border-color:#16a34a}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header>
@@ -413,7 +416,7 @@ body.amon section[data-v=admin]{padding:0!important}body.amon section[data-v=adm
 
 <section data-v="wallet" class="band" style="padding-top:8px">
   <div class="wrap" style="max-width:760px"><div id="wTop"></div>
-  <div class="seg wtabs" id="wTabs"><button data-w="deposit">ฝากเงิน</button><button data-w="transfer">โอนเงิน</button><button data-w="withdraw">ถอนเงิน</button><button data-w="pay">ชำระ</button><button data-w="tx">ประวัติ</button></div>
+  <div class="seg wtabs" id="wTabs"><button data-w="deposit">ฝากเงิน</button><button data-w="withdraw">ถอนเงิน</button><button data-w="pay">ชำระ</button><button data-w="tx">ประวัติ</button></div>
   <div class="card" id="wBody" style="margin-top:12px"></div></div>
 </section>
 
@@ -469,7 +472,7 @@ body.amon section[data-v=admin]{padding:0!important}body.amon section[data-v=adm
 </nav>
 <div class="sheet" id="sheet"><div class="sheetIn" role="dialog" aria-label="เมนูทั้งหมด">
   <div class="row" style="justify-content:space-between"><h2>เมนูทั้งหมด</h2><button class="x" id="sheetX" aria-label="ปิด">×</button></div>
-    <h4 class="sh4">การเงิน</h4><div class="mgrid"><a href="#wallet/deposit"><b>ฝากเงิน</b></a><a href="#wallet/withdraw"><b>ถอนเงิน</b></a><a href="#wallet/transfer"><b>โอนเงิน</b></a><a href="#wallet/pay"><b>ชำระ</b></a><a href="#wallet/tx"><b>ประวัติธุรกรรม</b></a></div>
+    <h4 class="sh4">การเงิน</h4><div class="mgrid"><a href="#wallet/deposit"><b>ฝากเงิน</b></a><a href="#wallet/withdraw"><b>ถอนเงิน</b></a><a href="#wallet/pay"><b>ชำระ</b></a><a href="#wallet/tx"><b>ประวัติธุรกรรม</b></a></div>
   <h4 class="sh4">หวย</h4><div class="mgrid"><a href="#home"><b>หน้าหลัก</b></a><a href="#buy"><b>ซื้อเลข</b></a><a href="#results"><b>ผลหวยย้อนหลัง</b></a><a href="#check"><b>ตรวจเลข</b></a><a href="#history"><b>ประวัติซื้อ</b></a><a href="#menu"><b>เลขแนะนำทุกหวย</b></a></div>
   <h4 class="sh4">วิเคราะห์</h4><div class="mgrid"><a href="#formulas"><b>สูตรหวย</b></a><a href="#track"><b>ผลงานบอท</b></a><a href="#demo"><b>บัญชีบอทเดโม</b></a><a href="#about"><b>วิธีคิด</b></a></div>
   <h4 class="sh4">บัญชี</h4><div class="mgrid"><a href="#settings"><b>โปรไฟล์ ภาษา โทนสี</b></a><a href="#promo"><b>โปรโมชั่น</b></a></div>
@@ -1007,7 +1010,7 @@ const TXN={dep:'ฝากเงิน',tr:'โอนเงิน',wd:'ถอน�
 /* credit Lao prizes of wallet-paid orders once the result is out */
 function creditWins(){let ch=false;orders.forEach(o=>{if(!o.paid||o.credited)return;const s=orderStatus(o);if(s.st==='wait')return;o.credited=true;ch=true;if(s.win>0)addTx('win',ccOf(o.l),s.win,1,lname(o.l)+' '+dmy(o.draw),'HONG PLUS')});if(ch)saveOrders()}
 function walletHead(){return `<div class="wbal"><div><span>${ic('wallet')} เงินในกระเป๋า</span><b>${money(bal('LAK'),'LAK')}</b><b class="sub">${money(bal('THB'),'THB')}</b></div><button class="eye" data-eye aria-label="ซ่อนหรือแสดงยอดเงิน">${ic('eye')}</button></div>`}
-const QA=[['pay','pay','ชำระ'],['deposit','dep','ฝากเงิน'],['transfer','tr','โอนเงิน'],['withdraw','wd','ถอนเงิน']];
+const QA=[['pay','pay','ชำระ'],['deposit','dep','ฝากเงิน'],['withdraw','wd','ถอนเงิน'],['tx','bill','ประวัติ']];
 function qaHTML(){return `<div class="qa">${QA.map(([t,i,l])=>`<a href="#wallet/${t}">${ic(i)}<span>${l}</span></a>`).join('')}</div>`}
 /* ---------- home hero ---------- */
 function renderHero(){const h=$('#hero');if(!h)return;
@@ -1025,7 +1028,7 @@ const SVC=[['บริการหวย',[['#results','gift','ผลหวย',
  ['เครื่องมือ',[['#menu','star','เลขแนะนำ','#f97316'],['#formulas','chart','สูตรหวย','#0ea5e9'],['#buy/animal','paw','นามสัตว์','#84cc16'],['#buy/dream','dream','ตำราฝัน','#6366f1'],['#track','rank','สถิติบอท','#14b8a6'],['#demo','bot','บอทเดโม','#64748b']]]];
 function svcHTML(){return SVC.map(([h,items])=>`<div class="svc"><h3>${h}</h3><div class="sgrid">${items.map(([href,i,t,c])=>{const real=href==='live'?(/^https:\/\//.test(CFG.live||'')?CFG.live:''):href==='promo'?'#promo':href;return `<a href="${esc(real||'#promo')}" ${/^https:/.test(real)?'target="_blank" rel="noopener"':''} style="--c:${c}"><i class="sic">${ic(i)}</i><span>${t}</span></a>`}).join('')}</div></div>`).join('')}
 /* ---------- wallet page ---------- */
-function renderWallet(){const sub=location.hash.split('/')[1];if(['deposit','transfer','withdraw','pay','tx'].includes(sub))wTab=sub;
+function renderWallet(){const sub=location.hash.split('/')[1];if(['deposit','withdraw','pay','tx'].includes(sub))wTab=sub;
   creditWins();
   $('#wTop').innerHTML=`${walletHead()}<p class="demo-note">${ic('info')}<span>เงินทดลอง ใช้ทดสอบเท่านั้น</span></p>`;
   document.querySelectorAll('#wTabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===wTab));
@@ -1036,11 +1039,6 @@ function renderWallet(){const sub=location.hash.split('/')[1];if(['deposit','tra
     <div class="row">${C.pre.map(v=>`<button type="button" class="btn o" data-wpre="${v}">${fmt(v)}</button>`).join('')}</div>
     <label>ช่องทาง</label><div class="chs">${(wCur==='LAK'?['BCEL One','LDB Trust','JDB Yes','LVB','APB']:['พร้อมเพย์','K PLUS','SCB','กรุงไทย','กรุงเทพ']).map(c=>`<button type="button" data-wch="${esc(c)}" class="${wCh===c?'on':''}">${esc(c)}</button>`).join('')}</div>
     <button class="btn big">ยืนยันฝากเงิน</button></form>`}
-  else if(wTab==='transfer'){B.innerHTML=`<h3>${ic('tr')} โอนเงิน</h3>${curSeg}<form id="wForm" class="wform">
-    <label>ID ผู้รับ (10 หลัก)<input id="wTo" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="2xxxxxxxxx"></label>
-    <label>จำนวนเงิน (${CUR[wCur].n})<input id="wAmt" inputmode="numeric" autocomplete="off"></label>
-    <label>หมายเหตุ<input id="wNote" maxlength="60" autocomplete="off"></label>
-    <p class="small">ยอดคงเหลือ ${money(bal(wCur),wCur)}</p><button class="btn big">ยืนยันโอนเงิน</button></form>`}
   else if(wTab==='withdraw'){B.innerHTML=`<h3>${ic('wd')} ถอนเงิน</h3>${curSeg}<form id="wForm" class="wform">
     <label>จำนวนเงิน (${CUR[wCur].n})<input id="wAmt" inputmode="numeric" autocomplete="off"></label>
     <label>ถอนเข้า</label><div class="chs">${(wCur==='LAK'?['BCEL One','LDB Trust','JDB Yes','LVB']:['พร้อมเพย์','K PLUS','SCB','กรุงไทย']).map(c=>`<button type="button" data-wch="${esc(c)}" class="${wCh===c?'on':''}">${esc(c)}</button>`).join('')}</div>
@@ -1049,12 +1047,15 @@ function renderWallet(){const sub=location.hash.split('/')[1];if(['deposit','tra
     B.innerHTML=`<h3>${ic('pay')} ชำระค่าหวย</h3>${ids.length?ids.map(id=>{const it=cart.filter(c=>c.l===id),cc=ccOf(id),tot=it.reduce((s,c)=>s+(+c.amt||0),0),ok=bal(cc)>=tot;
       return `<div class="payrow"><div><b>${FLAG[id]||''} ${esc(lname(id))}</b><div class="small">งวด ${dmy(iso(nextDraw(LOTTOS.find(l=>l.id===id))))} · ${it.length} เลข</div><div class="nchips">${it.map(c=>`<span>${esc(c.num)}</span>`).join('')}</div></div><div class="r"><b class="pr">${fmt(tot)} ${CUR[cc].n}</b><button class="btn ${ok?'':'o'}" data-paylid="${id}">${ok?'ชำระเงิน':'เงินไม่พอ · ฝากเงิน'}</button></div></div>`}).join('')
       :`<p class="mute">ยังไม่มีเลขในรายการ</p><a class="btn" href="#buy" style="text-decoration:none;display:inline-block">ไปซื้อเลข</a>`}`}
-  else {const L=W.tx.slice().reverse();B.innerHTML=`<h3>${ic('coins')} ประวัติธุรกรรม</h3>${L.length?L.slice(0,100).map(t=>`<div class="txr"><div><b>${TXN[t.k]||t.k}</b><div class="small">${esc(new Date(t.at).toLocaleString(LOC(),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}))} · ${esc(t.id)}${t.ch?' · '+esc(t.ch):''}${t.note?' · '+esc(t.note):''}</div></div><b class="${t.sign>0?'pos':'neg'}">${t.sign>0?'+':'−'}${fmt(t.amt)} ${CUR[t.cur].n}</b></div>`).join(''):'<p class="mute">ยังไม่มีธุรกรรม</p>'}`}
+  else {const L=W.tx.slice().reverse(),ST={wait:['รอผล',''],win:['ถูกรางวัล','pos'],lose:['ไม่ถูก','neg']};
+    const fdt=a=>new Date(a).toLocaleString(LOC(),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    B.innerHTML=`<h3>${ic('bill')} ประวัติ</h3>${L.length?L.slice(0,100).map(t=>{const o=t.k==='pay'?orders.find(x=>x.paid&&x.paid.bill===t.id):null,s=o?orderStatus(o):null;
+      return `<div class="txr2"><div class="txh"><div><b>${TXN[t.k]||t.k}</b>${o?` <span class="st ${ST[s.st][1]}">${ST[s.st][0]}${s.win?' '+fmt(s.win)+' '+CUR[t.cur].n:''}</span>`:''}<div class="small">${esc(fdt(t.at))}${t.ch&&t.k!=='pay'?' · '+esc(t.ch):''}</div></div><b class="${t.sign>0?'pos':'neg'}">${t.sign>0?'+':'−'}${fmt(t.amt)} ${CUR[t.cur].n}</b></div>
+       ${o?`<div class="small">${FLAG[o.l]||''} ${esc(lname(o.l))} · งวด ${dmy(o.draw)}${s.r?` · ผล <b>${esc(s.r.main)}</b>`:''}</div><div class="nchips">${o.items.map(it=>`<span class="${s.r&&winOf(it,s.r,o.l)?'w':''}" title="${esc(it.type)}">${esc(it.num)}</span>`).join('')}</div><div class="small mute">เลขบิล ${esc(t.id)}</div>`:''}</div>`}).join(''):'<p class="mute">ยังไม่มีประวัติ</p>'}`}
   const f=$('#wForm');if(f)f.addEventListener('submit',walletSubmit)}
 function walletSubmit(e){e.preventDefault();const C=CUR[wCur],amt=Math.round(+String(($('#wAmt')||{}).value||'').replace(/[^\d]/g,''));
   if(!(amt>=C.min&&amt<=C.max))return toast(`จำนวนเงินต้องอยู่ระหว่าง ${fmt(C.min)} – ${fmt(C.max)} ${C.n}`);
   if(wTab==='deposit'){const t=addTx('dep',wCur,amt,1,'',wCh);receipt('ฝากเงินสำเร็จ',t)}
-  else if(wTab==='transfer'){const to=($('#wTo').value||'').replace(/\D/g,'');if(!/^\d{10}$/.test(to))return toast('ID ผู้รับต้องเป็นตัวเลข 10 หลัก');if(to===W.id)return toast('โอนให้ตัวเองไม่ได้');if(bal(wCur)<amt)return toast('ยอดเงินไม่พอ');const t=addTx('tr',wCur,amt,-1,($('#wNote').value||'').trim(),'→ '+to);receipt('โอนเงินสำเร็จ',t)}
   else if(wTab==='withdraw'){if(bal(wCur)<amt)return toast('ยอดเงินไม่พอ');const t=addTx('wd',wCur,amt,-1,'',wCh);receipt('ถอนเงินสำเร็จ',t)}
   renderWallet();renderHero()}
 function receipt(title,t,extra){const m=$('#modal');m.innerHTML=`<div class="mbox" role="dialog" aria-label="${esc(title)}"><div class="okc">✓</div><h2>${esc(title)}</h2>
